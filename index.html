@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Piyush Garg</title>
+<meta name="description" content="Piyush Garg is Lead AI Weather Scientist, Commodities, at Point72 and co-developed StormCast, the first generative AI emulator of kilometer-scale weather.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gargwx.github.io/">
+<meta property="og:title" content="Piyush Garg">
+<meta property="og:description" content="Atmospheric scientist working on AI weather forecasting.">
+<meta property="og:image" content="https://gargwx.github.io/img/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Piyush Garg, atmospheric scientist working on AI weather forecasting">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://gargwx.github.io/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='13' cy='13' r='9.500' fill='none' stroke='%23ee5a36' stroke-width='4'/%3E%3Ccircle cx='20' cy='20' r='9.500' fill='none' stroke='%23b3123a' stroke-width='4'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&display=swap">
+<style>
+/* Palette taken from the wind-gradient colormap in the StormCast paper, one light palette in both themes */
+:root{color-scheme:only light;--bg:#fff;--ink:#121113;--mid:#5d5a62;--line:#dedce0;--wash:#f6f4f3;--plum:#5e1350;--red:#b3123a;--org:#ee5a36;--gold:#fdb863;--night:#0d0c10;--map:linear-gradient(90deg,#fff3b8,#fdb863,#ee5a36,#b3123a,#5e1350)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Geist,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.w{max-width:1320px;margin-inline:auto;padding-inline:clamp(20px,4vw,48px)}
+h1,h2,h3{font-weight:500;letter-spacing:-.035em;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(38px,6vw,88px);letter-spacing:-.045em;line-height:.98}
+h3{font-size:clamp(25px,2.700vw,38px);line-height:1.12}
+p{margin:0;max-width:60ch;text-wrap:pretty}p+p{margin-top:1em}
+a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:.22em;text-decoration-thickness:1px}
+a:hover{text-decoration-color:currentColor}
+a:focus-visible,button:focus-visible,input:focus-visible,input:focus-visible+label,[tabindex]:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.small,figcaption{font-size:15px;line-height:1.5;color:var(--mid)}figcaption,.cap{margin-top:14px;max-width:72ch}
+figure{margin:0}img,canvas,svg{display:block;max-width:100%}
+.lede{font-size:clamp(20px,1.800vw,26px);line-height:1.4;letter-spacing:-.014em;max-width:32em}
+.refs{display:flex;flex-wrap:wrap;gap:6px 26px;margin:22px 0 0;padding:0;list-style:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:var(--tr,var(--ink))}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:var(--tr,var(--ink))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-13px;border-radius:50%;border:0;background:var(--red)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;border:0;background:var(--red)}
+.seg{display:flex;border:1px solid currentColor;border-radius:8px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:grid;align-content:center;min-height:46px;padding:4px 16px;cursor:pointer;line-height:1.25;font-variant-numeric:tabular-nums}
+.seg label small{font-size:13.500px;opacity:.75}
+.seg label+input+label{border-left:1px solid currentColor}
+.seg input:checked+label{background:var(--ink);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;background:#ffffffeb;backdrop-filter:blur(10px)}
+.bar .w{display:flex;justify-content:space-between;align-items:center;gap:20px;height:64px}
+.bar a{text-decoration:none}.bar .me{font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.bar nav{display:flex;gap:26px;font-size:15.500px}.bar nav a{display:inline-flex;align-items:center;min-height:44px}.bar nav a:hover{color:var(--red)}
+.prog{height:3px;background:var(--map);transform-origin:0 0;transform:scaleX(var(--p,0))}
+@media(max-width:600px){.bar nav{gap:15px;font-size:15px}.bar .opt{display:none}}
+.hero{min-height:min(calc(100svh - 67px),980px);display:flex;flex-direction:column}.stage{position:relative;flex:1;overflow:hidden;cursor:crosshair}.strip{border-block:1px solid var(--line)}
+#sim,.still{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(97deg,#0000001f 0 34%,#000 64%);mask:linear-gradient(97deg,#0000001f 0 34%,#000 64%)}
+.still{object-fit:cover}
+.say{position:relative;pointer-events:none}.nb{white-space:nowrap}
+.say{padding-block:clamp(40px,7vh,96px) 48px}
+h1{font-size:clamp(38px,6.200vw,98px);line-height:.96;letter-spacing:-.052em;max-width:9.500em}
+.say p{font-size:clamp(18px,1.500vw,21px);line-height:1.48;max-width:27em;margin-top:clamp(22px,3vh,34px)}
+.who{display:flex;gap:clamp(16px,2.100vw,32px);align-items:center}.who img{flex:none;width:clamp(100px,12.400vw,190px);height:auto;border-radius:8px}.say .role{font-size:clamp(19px,2.450vw,37px);line-height:1.16;letter-spacing:-.028em;font-weight:500;max-width:14em;margin-top:clamp(8px,1.500vh,16px);text-wrap:balance}@media(max-width:560px){.say h1{font-size:11.200vw}}
+.dock{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 40px;align-items:center;padding-block:18px}
+.how{display:flex;gap:20px;align-items:center;max-width:800px}.how button{margin:0;flex:none;background:var(--red)}.how button:hover{background:var(--ink)}.dock p{font-size:15.500px;line-height:1.45}
+.dock .seg{background:#fff}
+.res{display:grid;gap:8px;justify-items:end}.res output{font-size:15px;color:var(--ink);text-align:right;min-height:1.5em}
+.res fieldset{border:0;margin:0;padding:0}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:860px){
+ #sim,.still{-webkit-mask:linear-gradient(#0000001a 0 42%,#000 56%);mask:linear-gradient(#0000001a 0 42%,#000 56%)}
+ .hero{min-height:0}.say{padding-bottom:330px}.how{display:grid;gap:10px;justify-items:start}
+ .dock{grid-template-columns:minmax(0,1fr)}.res{justify-items:stretch}.res .seg label{flex:1;padding-inline:10px}.res output{text-align:left;min-height:3em}
+}
+</style>
+<header class="bar"><div class="w"><a class="me" href="#top">Piyush Garg</a><nav aria-label="Main"><a href="#work">Work</a><a href="#publications">Publications</a><a class="opt" href="#recognition">Recognition</a><a href="#contact">Contact</a></nav></div><div class="prog" id="prog"></div></header>
+
+<main>
+<section class="hero" id="top">
+  <div class="stage" id="stage"><canvas id="sim" aria-hidden="true"></canvas>
+  <div class="w say">
+    <div class="who"><img src="img/piyush-garg.webp" width="640" height="800" alt="Portrait of Piyush Garg"><div><h1>Piyush Garg</h1>
+    <p class="role">Atmospheric scientist working on AI weather forecasting</p></div></div>
+    <p>I'm Lead AI Weather Scientist, Commodities, at Point72. Before this I worked on AI weather models at RWE and at NVIDIA, where I <span class="nb">co-developed</span> StormCast, the first generative AI emulator of kilometer-scale weather. My PhD was on cold pools, which is what you see spreading across this page.</p>
+  </div></div>
+  <div class="strip"><div class="w dock">
+    <div class="how"><button type="button" id="go">Start a storm</button><p>Or tap anywhere above. A cold pool is rain-cooled air spreading out under a thunderstorm, and this is a simple simulation of a few. The colored lines are where the wind changes quickly. That's what I looked for in satellite data during my PhD.</p></div>
+    <div class="res"><fieldset><legend class="vh">Resolution of the view</legend><div class="seg" id="res">
+      <input type="radio" name="res" id="r0" value="0" checked><label for="r0">3 km<small>StormCast</small></label>
+      <input type="radio" name="res" id="r2" value="2"><label for="r2">12.5 km<small>satellites</small></label>
+      <input type="radio" name="res" id="r3" value="3"><label for="r3">25 km<small>global AI</small></label></div></fieldset>
+      <output id="resout" for="r0 r2 r3">At 3 km the edges are sharp.</output></div>
+  </div></div>
+</section>
+
+<style>
+.scales{padding-top:clamp(84px,10vw,160px)}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px clamp(32px,6vw,96px);align-items:end}
+#stom{width:100%;height:clamp(440px,48vw,640px);margin-top:clamp(28px,4vw,52px)}
+#stom text{font:500 16px Geist,Arial,sans-serif;fill:var(--ink)}#stom .ax{font-weight:400;font-size:14.500px;fill:var(--mid)}#stom .yr{font-weight:400;font-size:14.500px;fill:var(--mid)}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}#stom{height:520px}#stom text{font-size:14px}#stom .ax,#stom .yr{font-size:13px}}
+</style>
+<section class="scales w" id="work">
+  <div class="two"><h2>What I've worked on</h2><p class="lede">Meteorologists often map weather this way, by how big it is and how long it lasts. I started with cold pools and have mostly moved up and to the right since.</p></div>
+  <svg id="stom" role="img" aria-label="Map of weather by size and duration. Piyush Garg's work moves from cold pools during his PhD, to clouds and sunlight at Argonne, storms at NVIDIA, global forecasts at RWE and seasonal prediction."></svg>
+</section>
+
+<style>
+.ch{padding-top:clamp(96px,12vw,190px)}
+.ttl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 32px;padding-bottom:18px;border-bottom:2px solid currentColor;margin-bottom:clamp(28px,3.500vw,52px)}
+.ttl p{font-size:17px;max-width:none}
+.txt{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px clamp(32px,6vw,96px)}
+.txt h3{max-width:13em}
+@media(max-width:820px){.txt{grid-template-columns:minmax(0,1fr)}}
+.meth{margin-top:clamp(40px,5vw,72px)}#meth{width:100%}.ml{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:14px}.ml p{margin:0;font-size:16px;line-height:1.45;color:var(--mid)}.ml b{display:block;font-weight:500;color:var(--ink);font-size:18px}
+.mb{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:20px}.mb button,.mb p{margin:0}
+@media(max-width:700px){.ml{gap:10px}.ml p{font-size:13.500px}.ml b{font-size:14.500px;line-height:1.25;margin-bottom:4px}}
+.trio{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(20px,3vw,48px);margin:clamp(40px,5vw,72px) 0 0;padding:0}
+.trio li{padding-top:16px;border-top:1px solid var(--line)}.trio b{display:block;font-weight:500;font-size:clamp(24px,2.500vw,34px);letter-spacing:-.03em;line-height:1.1;margin-bottom:8px}
+@media(max-width:700px){.trio{grid-template-columns:minmax(0,1fr);gap:20px}}
+</style>
+<section class="ch w" id="illinois">
+  <div class="ttl"><h2>Illinois</h2><p>PhD, Atmospheric Sciences, 2016 to 2021</p></div>
+  <div class="txt"><h3>Finding cold pools from space</h3>
+    <div><p>Rain evaporating under a storm chills the air, which sinks and spreads out along the surface. These cold pools can set off new storms, but over the open ocean there are hardly any instruments to see them. For my PhD with Steve Nesbitt and Tim Lang, I wrote an algorithm that picks out their edges in satellite winds, and we checked it against air temperatures from ocean buoys. That gave us the first global climatology of cold pools over the tropical oceans.</p>
+    <p>I then did a postdoc at the University of Virginia on larger storm systems. The cold pool data came in handy again for a <a href="https://doi.org/10.1175/JCLI-D-23-0218.1">2025 paper on cold pools and rainfall</a> that I'm a <span class="nb">co-author</span> on.</p>
+    <ul class="refs"><li><a href="https://doi.org/10.1029/2019JD031812">The method, 2020</a></li><li><a href="https://doi.org/10.1175/JCLI-D-20-0909.1">The daily cycle, 2021</a></li></ul></div></div>
+  <div class="meth"><canvas id="meth" role="img" aria-label="Three maps of a simulated ocean scene: satellite winds as arrows, how sharply the wind changes, and the cold pools outlined."></canvas>
+    <div class="ml"><p><b>Satellite winds</b>One measurement every 12.5 km.</p><p><b>Wind gradient</b>Darker colors mean a sharper change.</p><p><b>Cold pools</b><output id="found">Outlined by the algorithm.</output></p></div>
+    <div class="mb"><button type="button" id="scene">New ocean scene</button><p class="small">These scenes are simulated, to show how the method works.</p></div></div>
+  <ul class="trio" aria-label="Field campaigns">
+    <li><b>Nebraska</b>GRAINEX, 2018. I operated the Doppler on Wheels (DOW) radars and launched weather balloons.</li>
+    <li><b>Argentina</b>RELAMPAGO, 2018. I launched weather balloons and deployed mobile observing stations in thunderstorms. There's a photo of us launching a balloon in <a href="https://www.nytimes.com/interactive/2020/07/22/magazine/worst-storms-argentina.html">The New York Times Magazine</a>.</li>
+    <li><b>The Philippines</b>CAMP2Ex, 2019. I was the lead tropical forecaster for this NASA campaign.</li></ul>
+</section>
+
+<style>
+.cloud{position:relative;margin-top:clamp(40px,5vw,72px);height:clamp(480px,45vw,860px);background:#4a86b8;overflow:hidden}
+.cloud img,#ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:53% 50%}
+.cloud img{opacity:0}.cloud img:first-of-type{opacity:1}
+.cloud .w{position:absolute;inset:0 0 auto;display:flex;justify-content:flex-end;gap:14px clamp(24px,4vw,56px);padding-top:clamp(18px,2.500vw,36px);color:#fff;pointer-events:none}
+.stat{margin:0;font-variant-numeric:tabular-nums;line-height:1.25;display:grid;grid-template-columns:auto auto;gap:4px 9px;align-items:center;justify-content:start}.stat b{grid-column:1/-1;font-weight:500;font-size:clamp(40px,5vw,76px);letter-spacing:-.045em;line-height:1}
+.stat i{width:22px;height:4px;border-radius:2px;background:var(--c)}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 28px;align-items:center;margin-top:18px;max-width:760px}.ctl label{font-weight:500}
+@media(max-width:560px){.ctl{grid-template-columns:minmax(0,1fr)}.cloud .w{justify-content:space-between}#ph{-webkit-mask:linear-gradient(#0000 90px,#000 130px);mask:linear-gradient(#0000 90px,#000 130px)}.stat b{font-size:38px}}
+</style>
+<section class="ch w" id="argonne">
+  <div class="ttl"><h2>Argonne</h2><p>Postdoctoral scientist, 2022 to 2023</p></div>
+  <div class="txt"><h3>Radiative transfer with a neural network</h3>
+    <div><p>Working out how sunlight and heat pass through the atmosphere is one of the most expensive parts of a weather or climate model. At Argonne I led the work on a neural network that learns to do it, with some of the physics built in. It did better than the standard deep learning and tree-based methods we compared it with.</p>
+    <ul class="refs"><li><a href="https://neurips.cc/media/neurips-2023/Slides/76910.pdf">NeurIPS 2023 poster</a></li><li><a href="https://arm.gov/meetings/stm/presentations/2023/1638.pdf">Department of Energy talk</a></li></ul></div></div>
+</section>
+<div class="cloud" id="cloud"><img src="img/cloud-1.webp" alt="A towering cumulus cloud lit by the sun from the left, against a blue sky."><img data-src="img/cloud-2.webp" alt=""><img data-src="img/cloud-3.webp" alt=""><img data-src="img/cloud-4.webp" alt=""><img data-src="img/cloud-5.webp" alt=""><canvas id="ph" aria-hidden="true"></canvas>
+  <div class="w"><p class="stat" style="--c:#ffd84d"><b id="rf">55%</b><i></i>back to space</p><p class="stat" style="--c:#ff6a2b"><b id="tr">45%</b><i></i>on to the ground</p></div></div>
+<section class="w" aria-label="Cloud controls">
+  <div class="ctl"><label for="tau">Make the cloud thicker</label><input type="range" id="tau" min="0" max="4" step="0.02" value="3"></div>
+  <p class="small cap">The cloud is a simulation. Hundreds of millions of light paths went into the picture, and the moving lines are a few more from the same calculation. No weather model can afford to do this for every cloud, so they use approximations, and even those are slow.</p>
+</section>
+
+<style>
+.nv{background:var(--night);color:#f3f1f4;margin-top:clamp(96px,12vw,190px);padding-bottom:clamp(80px,9vw,150px)}
+.nv .ch{padding-top:clamp(72px,8vw,130px)}.nv .small,.nv figcaption{color:#aba6b1}
+.nv .seg input:checked+label{background:#fff;color:var(--night)}.nv input{--tr:#ffffff80}.nv input[type=range]::-webkit-slider-thumb{background:var(--gold)}.nv input[type=range]::-moz-range-thumb{background:var(--gold)}
+.birth{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:28px clamp(28px,4vw,64px);margin-top:clamp(44px,5vw,80px)}.side{display:flex;flex-direction:column;justify-content:space-between;gap:44px}
+.scr{position:relative;aspect-ratio:183/147;background:#15131a;border:1px solid #ffffff2e}
+.scr canvas,.scr img{position:absolute;inset:0;width:100%;height:100%}.scr canvas{image-rendering:pixelated}.scr img{opacity:.55}
+.ends{display:flex;justify-content:space-between;font-size:15.500px}
+.birth h3{margin-bottom:16px}
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 24px;margin:0}
+.spec dd{margin:0;font-size:clamp(34px,3.600vw,54px);white-space:nowrap;font-weight:500;letter-spacing:-.045em;line-height:1}.spec dt{margin-top:8px;color:#aba6b1}.spec div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.blk{margin-top:clamp(64px,8vw,124px)}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:22px 0 18px;padding:0;border:0}.pick legend{float:left;padding:0;line-height:46px}
+.pick .seg label{min-width:54px;justify-items:center}
+.maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.maps b{display:block;font-weight:500;margin-bottom:8px}
+.maps i{display:block;aspect-ratio:640/516;background:#fff url(img/radar.webp) 0 100%/300% 500% no-repeat}
+.key{display:flex;align-items:center;gap:10px;margin-top:14px}.key u{flex:0 1 240px;height:10px;background:linear-gradient(90deg,#d8c7f3 0 8.300%,#b5b0f0 0 16.600%,#95a4ef 0 25%,#7db0ee 0 33.300%,#5fc8ee 0 41.600%,#4deee4 0 50%,#e3ee30 0 58.300%,#e6c410 0 66.600%,#d0920c 0 75%,#b96a08 0 83.300%,#9f3f06 0 91.600%,#802000 0)}
+@media(max-width:820px){.birth{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.side{flex-direction:column-reverse}}@media(max-width:620px){.maps{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.maps div:first-child{grid-column:1/-1}.pick .seg{width:100%}.pick .seg label{flex:1;min-width:0;padding-inline:0}}
+.cmp{position:relative;margin-top:10px;background:#fff;--x:50%;touch-action:pan-y}.cmp img{width:100%;height:auto;aspect-ratio:1772/884}
+.cmp .b{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x))}
+.cmp .ln{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#121113;pointer-events:none}
+.cmp .ln::after{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#121113 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M16 14l-6 6 6 6M24 14l6 6-6 6'/%3E%3C/svg%3E") center/44px}
+.cmp input{position:absolute;inset:0;height:100%;opacity:0;cursor:ew-resize}
+.cmpl{display:flex;justify-content:space-between;gap:16px;margin-top:clamp(24px,3vw,40px);font-weight:500}
+.nv .txt+.txt{margin-top:clamp(64px,8vw,124px)}
+</style>
+<div class="nv">
+<section class="ch w" id="nvidia">
+  <div class="ttl"><h2>NVIDIA</h2><p>Postdoctoral researcher, 2023 to 2024</p></div>
+  <div class="txt"><h3>StormCast, the first generative AI emulator of kilometer-scale weather</h3>
+    <div><p>By 2023, AI models were competing with the best global forecasts, but most of them ran on grids of about 25 km. That's too coarse for a thunderstorm. StormCast is a diffusion model that runs at 3 km. I was joint first author with Jaideep Pathak, Yair Cohen and Peter Harrington.</p>
+    <p>We trained it on HRRR, the US government's 3&nbsp;km forecast model. For light to moderate rain, the average of its ensemble beat HRRR's own radar forecasts for the first three to six hours.</p>
+    <ul class="refs"><li><a href="https://www.science.org/doi/10.1126/sciadv.adv0423">Science Advances, 2026</a></li><li><a href="https://github.com/NVIDIA/physicsnemo/tree/main/examples/generative/stormcast">Open-source code</a></li><li><a href="https://blogs.nvidia.com/blog/stormcast-generative-ai-weather-prediction/">NVIDIA announcement</a></li></ul></div></div>
+
+  <div class="birth">
+    <div class="scr"><canvas id="dif" width="183" height="147" role="img" aria-label="Random noise resolves into a line of storms over the central United States"></canvas><img src="img/borders.webp" alt=""></div>
+    <div class="side"><dl class="spec"><div><dt>resolution</dt><dd>3 km</dd></div><div><dt>variables at once</dt><dd>99</dd></div><div><dt>per step</dt><dd>1 hour</dd></div><div><dt>of training data</dt><dd>3.5 yrs</dd></div></dl>
+      <div><h3>How a diffusion model works</h3>
+      <p>It starts with random noise and takes a little away at each step until a storm is left. Drag the slider to see it.</p>
+      <input type="range" id="den" min="0" max="100" value="100" aria-label="From noise to storm"><div class="ends"><span>Noise</span><span>Storm</span></div>
+      <p class="small cap">This is a real StormCast forecast, six hours out from 00:00 UTC on 20 May 2024. The noise was added for this demo.</p></div></div>
+  </div>
+
+
+  <div class="blk">
+    <div class="txt"><h3>StormCast next to radar and HRRR</h3><p>This forecast started at 12:00 UTC on 29 May 2024. Pick a lead time to compare it with what the radar measured and what HRRR predicted.</p></div>
+    <fieldset class="pick" id="pick"><legend>Hours ahead</legend><div class="seg">
+      <input type="radio" name="lead" id="h1" value="0"><label for="h1">1</label><input type="radio" name="lead" id="h3" value="1"><label for="h3">3</label><input type="radio" name="lead" id="h6" value="2"><label for="h6">6</label><input type="radio" name="lead" id="h9" value="3"><label for="h9">9</label><input type="radio" name="lead" id="h12" value="4" checked><label for="h12">12</label></div></fieldset>
+    <div class="maps" id="maps"><div><b>Observed radar</b><i role="img" aria-label="Radar observations at the chosen hour"></i></div><div><b>StormCast</b><i role="img" aria-label="One StormCast ensemble member at the chosen hour"></i></div><div><b>HRRR</b><i role="img" aria-label="HRRR forecast at the chosen hour"></i></div></div>
+    <div class="key small"><span>0</span><u></u><span>60 dBZ, radar reflectivity</span></div>
+  </div>
+
+  <div class="blk">
+    <div class="txt"><h3>Does it make cold pools?</h3><p>To check the physics, we ran the method from my PhD on StormCast's winds. Four hours into this forecast it has gust fronts curving around the strongest storms, much like HRRR does.</p></div>
+    <div class="cmpl"><span>Reference, HRRR</span><span>StormCast</span></div>
+    <div class="cmp" id="cmp"><img src="img/gust-target.webp" width="1772" height="884" loading="lazy" alt="Wind gradient map from the HRRR reference, with red arcs marking gust fronts over Missouri and Illinois."><img class="b" src="img/gust-stormcast.webp" width="1772" height="884" loading="lazy" alt="Wind gradient map from StormCast, with similar red arcs around its storms."><span class="ln"></span><input type="range" min="0" max="100" value="50" aria-label="Slide between the HRRR reference and StormCast"></div>
+    <p class="small cap">Drag to compare. Red is where the surface wind changes sharply, and green and purple outline the strongest storms. The figure is from <a href="https://arxiv.org/abs/2408.10958">the StormCast paper</a>, which cites my 2020 paper for the method.</p>
+  </div>
+
+  <div class="blk txt"><div id="patent"><h3>Patent pending</h3>
+      <p style="margin-top:16px">I'm the first inventor listed on an NVIDIA patent application for predicting radar images from geostationary satellites. The idea is to get something like radar coverage in places that don't have radar, which includes most of the ocean.</p>
+      <ul class="refs"><li><a href="https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/20260141493">US 2026/0141493 A1, published 21 May 2026</a></li></ul></div>
+    <div><h3>Also at NVIDIA</h3><p style="margin-top:16px">I also worked on <a href="https://doi.org/10.1029/2024MS004505">generative data assimilation</a>, which fills in detailed weather maps from scattered station reports, and on <a href="https://arxiv.org/abs/2404.06517">DiffObs</a>, a diffusion model that forecasts global satellite rainfall.</p></div></div>
+</section>
+</div>
+
+<style>
+.why{margin-top:clamp(28px,3.500vw,48px)}.why ul{list-style:none;margin:0;padding:0}
+.why li{display:grid;grid-template-columns:minmax(0,3.600fr) minmax(0,8.400fr);gap:6px clamp(20px,3vw,48px);align-items:center;padding:15px 0;border-top:1px solid var(--line)}
+.why li:last-child{margin-top:34px;border-top:2px solid var(--ink)}.why b{font-weight:500;font-size:18px;line-height:1.3}.why b small{display:block;font-weight:400;font-size:15px;color:var(--mid)}
+.bars{display:grid;gap:5px}.bars span{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;line-height:1}.bars span::before{content:"";width:calc(var(--v)*.9%);min-width:3px;height:22px;background:var(--red)}.bars span+span::before{height:12px;background:#b9b5bd}.bars span{font-weight:600;font-size:20px}.bars span+span{font-weight:400;font-size:15px;color:var(--mid)}
+.whk{display:flex;flex-wrap:wrap;gap:6px 26px;margin:0 0 16px}.whk span{display:inline-flex;align-items:center;gap:9px}.whk span::before{content:"";width:24px;height:14px;background:var(--red)}.whk span+span::before{height:10px;background:#b9b5bd}
+@media(max-width:700px){.why li{grid-template-columns:minmax(0,1fr)}}
+.fut{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px}.fut canvas{width:100%;aspect-ratio:3/2;background:#eee}.fut b{display:block;font-weight:500;font-size:18px;line-height:1.3;margin-bottom:10px}
+.mt{margin-top:12px;font-size:16px}.mt div{display:grid;grid-template-columns:6em minmax(0,1fr) 2.800em;gap:12px;align-items:center}.mt u{height:8px;background:linear-gradient(90deg,var(--k) calc(var(--v)*1%),#e7e4e6 0)}.mt span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.day{display:grid;grid-template-columns:7.500em minmax(0,1fr);align-items:center;gap:0 20px;max-width:760px;margin-top:24px}.day output{font-weight:500;font-size:20px;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.fut{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.fut>div:first-child{grid-column:1/-1}.fut b{font-size:16px}.mt{font-size:14.500px}.mt div{grid-template-columns:1fr auto;gap:2px 8px;margin-top:8px}.mt u{grid-row:2;grid-column:1/-1}}
+.book{display:grid;grid-template-columns:minmax(0,3.300fr) minmax(0,8.700fr);gap:16px clamp(24px,3vw,48px);margin-top:clamp(28px,3.500vw,52px);padding-top:22px;border-top:1px solid var(--line);align-items:start}
+.book h4{font-size:21px;font-weight:500;letter-spacing:-.02em;line-height:1.2;margin:0 0 10px}
+.plate{overflow-x:auto;border:1px solid var(--line);background:#fff}.plate img{width:100%;height:auto;padding:12px}
+@media(max-width:900px){.book{grid-template-columns:minmax(0,1fr)}.plate img{min-width:760px;max-width:none}}
+</style>
+<section class="ch w" id="rwe">
+  <div class="ttl"><h2>RWE</h2><p>Senior AI Weather Scientist, Commercial AI Lab, 2024 to 2026</p></div>
+  <div class="txt"><h3>Weather and climate AI for energy trading</h3>
+    <div><p>I built and benchmarked state-of-the-art AI weather and climate models for RWE's trading business.</p>
+    <p>My latest paper started there. We took thirteen AI weather models, plus the US government's GFS as a physics-based baseline, and ran them all from the same thirty start dates. Every date is later than anything the models saw in training.</p>
+    <ul class="refs"><li><a href="https://arxiv.org/abs/2604.01215">Earlier version on arXiv</a></li></ul></div></div>
+
+  <div class="blk"><div class="txt"><h3>The training recipe matters more than the architecture</h3><p>We looked at how much of the spread between models comes from what they were trained to predict, and how much from the way the network is built. The training objective mattered a lot more. None of the architecture numbers below are statistically significant.</p></div>
+    <div class="why"><p class="whk"><span>Training objective</span><span>Network architecture</span></p><ul id="why"></ul></div>
+    <p class="small cap">Percent of the spread between the thirteen AI models that each factor explains, at day 5 (day 3 for strong winds). The numbers are from Table 2 of the paper.</p></div>
+
+  <div class="blk"><div class="txt"><h3>Why some AI forecasts look blurry</h3><p>Some models are trained to give a single best estimate. They end up averaging over everything that might happen, so their maps get smoother as the forecast gets longer. Others are trained to give one realistic outcome, and those maps stay detailed. The extra detail looks right, but it doesn't make the forecast more accurate.</p></div>
+    <div class="fut"><div><b>Actual weather</b><canvas id="f0" width="180" height="120" role="img" aria-label="A simulated weather map"></canvas></div>
+      <div><b>Best estimate</b><canvas id="f1" width="180" height="120" role="img" aria-label="The best estimate, which fades with time"></canvas><div class="mt" id="m1"></div></div>
+      <div><b>One possible outcome</b><canvas id="f2" width="180" height="120" role="img" aria-label="One possible outcome, which stays detailed"></canvas><div class="mt" id="m2"></div></div></div>
+    <div class="day"><output id="dayout" for="day">Day 5</output><input type="range" id="day" min="1" max="15" step="0.1" value="5" aria-label="Days ahead"></div>
+    <p class="small cap">This is made-up weather that follows the theory in the paper. Activity is how strong the patterns are, and information is how much of the actual weather the map gets right. The fading is matched to Figure 2 by eye.</p></div>
+
+  <div class="blk"><div class="txt"><h3>Two figures from the paper</h3><p>The paper is still in revision, so this is only part of it.</p></div>
+    <figure class="book"><div><h4>Activity and information</h4><p>All the forecasts get about the same amount of the weather right. They differ a lot in how much detail they show.</p></div>
+      <div><div class="plate" tabindex="0" role="region" aria-label="Figure 2, scrollable"><img src="img/recipe-fig2.webp" width="2404" height="1457" loading="lazy" alt="Figure 2 of the paper. The forecasts sit at similar levels of information but spread widely in activity, and information falls with lead time in the same way for all of them."></div><figcaption>Figure 2 from Garg, Gergel, Shao and Yacalis, “The training recipe matters more than the architecture in AI weather prediction” (in revision).</figcaption></div></figure>
+    <figure class="book"><div><h4>Overall score</h4><p>We combined seven measures into one score. FengWu has the smallest errors of any model but comes last here, mostly because its winds lose energy over time.</p></div>
+      <div><div class="plate" tabindex="0" role="region" aria-label="Figure 8, scrollable"><img src="img/recipe-fig8.webp" width="2404" height="1440" loading="lazy" alt="Figure 8 of the paper. Stacked bars rank fourteen forecasts by overall score at day 5, led by FCN3 and Atlas, with FuXi and FengWu last. A second panel shows every forecast on each of the seven measures."></div><figcaption>Figure 8 from Garg, Gergel, Shao and Yacalis, “The training recipe matters more than the architecture in AI weather prediction” (in revision).</figcaption></div></figure></div>
+</section>
+
+<style>
+.now{background:var(--plum);color:#fff;margin-top:clamp(96px,12vw,190px);padding-block:clamp(80px,10vw,170px)}
+.now .ttl{margin-bottom:clamp(32px,4vw,60px)}
+.now .big{font-size:clamp(34px,6vw,88px);line-height:1;letter-spacing:-.045em;font-weight:500;max-width:13em;text-wrap:balance}
+.now .big+p{margin-top:clamp(24px,3vw,40px);color:#f0dcea}
+</style>
+<section class="now" id="point72"><div class="w">
+  <div class="ttl"><h2>Point72</h2><p>Lead AI Weather Scientist, Commodities, 2026 to present</p></div>
+  <p class="big">I now lead AI weather modeling research for commodities.</p>
+  <p>The work is proprietary, so there's nothing to show here. I'm also Co-Vice Chair of the American Meteorological Society's Committee on AI Applications to Environmental Science.</p>
+</div></section>
+
+<style>
+.sec{padding-top:clamp(88px,10vw,160px)}.sec h2{font-size:clamp(34px,4.600vw,66px);margin-bottom:clamp(24px,3vw,44px)}
+.pubs{list-style:none;margin:0;padding:0}
+.pubs li{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,.5fr);gap:2px 28px;padding:20px 0;border-top:1px solid var(--line);align-items:baseline}
+.pubs li>span,.pubs p{color:var(--mid)}.pubs a{font-weight:500;font-size:clamp(17px,1.500vw,20px);line-height:1.35;letter-spacing:-.012em;text-decoration-color:transparent}.pubs a:hover{color:var(--red)}
+.pubs p{font-size:15.500px;max-width:none}.pubs p b{font-weight:600;color:var(--ink)}
+@media(max-width:760px){.pubs li{grid-template-columns:46px minmax(0,1fr);gap:4px 14px}.pubs li p{grid-column:2}}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px clamp(24px,3vw,48px)}
+.cols h3{font-size:20px;letter-spacing:-.02em;margin-bottom:12px}.cols ul{list-style:none;margin:0;padding:0}.cols li{padding:12px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.45}.cols li span{display:block;color:var(--mid);font-size:15px}
+@media(max-width:1000px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.cols{grid-template-columns:minmax(0,1fr)}}
+.contact{padding-bottom:clamp(72px,9vw,130px)}
+button{font:500 16px Geist,Arial,sans-serif;min-height:46px;padding:0 20px;margin-top:20px;border:0;border-radius:8px;background:var(--ink);color:#fff;cursor:pointer}button:hover{background:var(--red)}
+footer p{max-width:92ch;border-top:1px solid var(--line);padding-block:28px 40px}
+</style>
+<section class="sec w" id="publications"><h2>Selected publications</h2><ul class="pubs" id="pubs"></ul>
+  <ul class="refs"><li><a href="https://scholar.google.com/citations?user=d1PPvzoAAAAJ">Full list on Google Scholar</a></li><li><a href="https://orcid.org/0000-0002-8199-3803">ORCID</a></li></ul></section>
+
+<section class="sec w" id="recognition"><h2>Recognition</h2><div class="cols">
+  <div><h3>Press</h3><ul><li><a href="https://www.nytimes.com/interactive/2020/07/22/magazine/worst-storms-argentina.html">What's Going on Inside the Fearsome Thunderstorms of Córdoba Province?</a><span>The New York Times Magazine, 2020</span></li><li><a href="https://blogs.nvidia.com/blog/stormcast-generative-ai-weather-prediction/">AI Chases the Storm</a><span>NVIDIA on StormCast, 2024</span></li></ul></div>
+  <div><h3>Honors</h3><ul><li>ESiWACE Early Career Award<span>2022</span></li><li>Ogura Award for Outstanding Student Research<span>University of Illinois, 2021</span></li><li>NASA Group Achievement Award<span>CAMP2Ex, 2020</span></li></ul></div>
+  <div><h3>Service</h3><ul><li>Co-Vice Chair, AMS Committee on AI Applications to Environmental Science<span>2026 to 2029</span></li><li>Session co-chair, data-driven weather prediction, AMS Annual Meeting<span>2025 and 2026</span></li></ul></div>
+  <div><h3>Invited talks</h3><ul><li>University of Alabama in Huntsville<span>2024</span></li><li>International Space Science Institute, Bern<span>2023</span></li><li>ARM/ASR Joint Meeting, US Department of Energy<span>2023</span></li><li>Cold Pool Science Workshop, Tegernsee<span>2022</span></li></ul></div>
+</div></section>
+
+<section class="sec w contact" id="contact"><h2>Get in touch</h2><div class="txt">
+  <div><p class="lede">I give talks on AI weather forecasting and on moving from academia to industry. The easiest way to reach me is <a href="https://www.linkedin.com/in/piyush-garg-33a59463/">LinkedIn</a>.</p>
+  <ul class="refs"><li><a href="https://scholar.google.com/citations?user=d1PPvzoAAAAJ">Google Scholar</a></li><li><a href="https://github.com/pgarg7">GitHub</a></li><li><a href="https://x.com/tropmetpie">X</a></li></ul></div>
+  <div><p id="bio">Piyush Garg is Lead AI Weather Scientist, Commodities, at Point72. At NVIDIA he co-developed StormCast, the first generative AI emulator of kilometer-scale weather, and at RWE he built AI weather and climate models for energy trading. Before that he worked on physics-informed machine learning for climate models at Argonne National Laboratory. He has a PhD in atmospheric sciences from the University of Illinois Urbana-Champaign, where he made the first global climatology of cold pools over the tropical oceans. He is Co-Vice Chair of the American Meteorological Society's Committee on AI Applications to Environmental Science.</p>
+  <button type="button" id="copybio" aria-live="polite">Copy this bio</button></div>
+</div></section>
+</main>
+<footer class="w"><p class="small">These are my own views and don't represent my employer. Nothing here is investment advice. StormCast figures: Pathak, Cohen, Garg, Harrington et al., <a href="https://arxiv.org/abs/2408.10958">arXiv 2408.10958</a> and <a href="https://www.science.org/doi/10.1126/sciadv.adv0423">Science Advances</a> (CC BY 4.0), cropped. The cold pool simulation is a simplified model running in your browser, and the cloud was computed in advance.</p></footer>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Piyush Garg","url":"https://gargwx.github.io/","image":"https://gargwx.github.io/img/piyush-garg.webp","jobTitle":"Lead AI Weather Scientist, Commodities","worksFor":{"@type":"Organization","name":"Point72"},"alumniOf":{"@type":"CollegeOrUniversity","name":"University of Illinois Urbana-Champaign"},"knowsAbout":["AI weather prediction","Atmospheric science","Generative diffusion models","Convective storms","Cold pools","Subseasonal-to-seasonal forecasting"],"sameAs":["https://orcid.org/0000-0002-8199-3803","https://scholar.google.com/citations?user=d1PPvzoAAAAJ","https://www.linkedin.com/in/piyush-garg-33a59463/","https://x.com/tropmetpie","https://github.com/pgarg7","https://pgarg7.web.illinois.edu/wp/"]}
+</script>
+<script>
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const seen=(el,fn,o)=>{const io=new IntersectionObserver(e=>fn(e[e.length-1].isIntersecting),o);io.observe(el)};
+
+{ // Publications
+  const me='<b>Garg</b>',pubs=[
+    ['2026','Kilometer-scale convection-allowing model emulation using generative diffusion modeling','https://www.science.org/doi/10.1126/sciadv.adv0423',`Pathak, Cohen, ${me}, Harrington (equal contribution), et al. Science Advances`],
+    ['2026','The training recipe matters more than the architecture in AI weather prediction','https://arxiv.org/abs/2604.01215',`${me}, Gergel, Shao, Yacalis. In revision. The link is to an earlier version on arXiv`],
+    ['2025','Generative data assimilation of sparse weather station observations at kilometer scales','https://doi.org/10.1029/2024MS004505',`Manshausen et al., including ${me}. Journal of Advances in Modeling Earth Systems`],
+    ['2025','The global seasonal relationship between satellite-observed cold pools and rainfall','https://doi.org/10.1175/JCLI-D-23-0218.1',`Orenstein, Sobel, Camargo et al., including ${me}. Journal of Climate`],
+    ['2024','DiffObs: Generative diffusion for global forecasting of satellite observations','https://arxiv.org/abs/2404.06517',`Stock, Pathak, Cohen, Pritchard, ${me}, et al. arXiv`],
+    ['2021','Diurnal cycle of tropical oceanic mesoscale cold pools','https://doi.org/10.1175/JCLI-D-20-0909.1',`${me}, Nesbitt, Lang, Priftis. Journal of Climate`],
+    ['2020','Identifying and characterizing tropical oceanic mesoscale cold pools using spaceborne scatterometer winds','https://doi.org/10.1029/2019JD031812',`${me}, Nesbitt, Lang, Priftis, et al. JGR Atmospheres`]];
+  $('pubs').innerHTML=pubs.map(([y,t,u,a])=>`<li><span>${y}</span><a href="${u}">${t}</a><p>${a}</p></li>`).join('');
+  const pr=()=>$('prog').style.setProperty('--p',Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)));
+  addEventListener('scroll',pr,{passive:true});pr();
+}
+
+{ // Live cold pools: shallow-water density currents, solved on the GPU (MUSCL reconstruction, HLL fluxes)
+  const cv=$('sim'),hero=$('stage'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power'});
+  const ok=gl&&(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
+  const still=()=>{const i=new Image();i.src='img/gust-stormcast.webp';i.alt='';i.className='still';cv.replaceWith(i)};
+  if(!ok)still();else{
+    const V=`#version 300 es
+in vec2 p;void main(){gl_Position=vec4(p,0,1);}`,
+    H=`#version 300 es
+precision highp float;precision highp sampler2D;uniform sampler2D s;uniform float t;out vec4 o;
+float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}`,
+    STEP=H+`
+uniform vec4 S[24];ivec2 z;
+vec4 T(ivec2 c){return texelFetch(s,clamp(c,ivec2(0),z-1),0);}
+vec3 mm(vec3 a,vec3 b){return mix(vec3(0),mix(b,a,lessThan(abs(a),abs(b))),greaterThan(a*b,vec3(0)));}
+vec3 F(vec3 L,vec3 R){float hl=max(L.x,.01),hr=max(R.x,.01),ul=L.y/hl,ur=R.y/hr,cl=sqrt(hl),cr=sqrt(hr);
+ vec3 fl=vec3(L.y,L.y*ul+.5*hl*hl,L.z*ul),fr=vec3(R.y,R.y*ur+.5*hr*hr,R.z*ur);float a=min(ul-cl,ur-cr),b=max(ul+cl,ur+cr);
+ return a>=0.?fl:b<=0.?fr:(b*fl-a*fr+a*b*(R-L))/(b-a);}
+void main(){z=textureSize(s,0);ivec2 c=ivec2(gl_FragCoord.xy);vec4 C=T(c);vec3 q=C.xyz,
+ a=T(c-ivec2(1,0)).xyz,b=T(c+ivec2(1,0)).xyz,a2=T(c-ivec2(2,0)).xyz,b2=T(c+ivec2(2,0)).xyz,
+ d=T(c-ivec2(0,1)).xzy,e=T(c+ivec2(0,1)).xzy,d2=T(c-ivec2(0,2)).xzy,e2=T(c+ivec2(0,2)).xzy,r=q.xzy;
+ vec3 m=mm(q-a,b-q)*.5,fw=F(a+mm(a-a2,q-a)*.5,q-m),fe=F(q+m,b-mm(b-q,b2-b)*.5);
+ vec3 n=mm(r-d,e-r)*.5,fs=F(d+mm(d-d2,r-d)*.5,r-n),fn=F(r+n,e-mm(e-r,e2-e)*.5);
+ const float dt=.2;q-=dt*(fe-fw)+dt*(fn-fs).xzy;float rain=C.w*.982;
+ vec2 g=gl_FragCoord.xy;for(int i=0;i<24;i++){float w=S[i].w;if(w<=0.)continue;vec2 k=g-S[i].xy;float rr=length(k)/S[i].z,j=.55+.9*vn(k*.32+S[i].xy);float f=exp(-rr*rr*1.6)*w*j;q.x+=f*.042;rain+=f*.03;}
+ float ea=.35;vec2 u=g*.055+vec2(t*.05,-t*.03);vec2 u2=g*.16-vec2(t*.07,t*.05);
+ vec2 cu=vec2(vn(u+vec2(0,ea))-vn(u-vec2(0,ea)),vn(u-vec2(ea,0))-vn(u+vec2(ea,0)))*.9+vec2(vn(u2+vec2(0,ea))-vn(u2-vec2(0,ea)),vn(u2-vec2(ea,0))-vn(u2+vec2(ea,0)))*.7;
+ q.yz+=(cu*.44*q.x-q.yz)*.0032;q.x+=(.09-q.x)*.0008;q.x=clamp(q.x,.02,3.);q.yz=clamp(q.yz,-4.,4.);o=vec4(q,min(rain,2.));}`,
+    SHOW=H+`
+uniform float L,cell;uniform vec2 pan;
+vec4 G(vec2 c){float k=exp2(L);vec2 z=vec2(textureSize(s,0));if(L<.5)return textureLod(s,c/z,0.);vec2 b=(floor(c/k)+.5)*k;return textureLod(s,b/z,L);}
+vec2 U(vec2 c){vec4 q=G(c);return q.yz/max(q.x,.02);}
+vec3 M(float x){vec3 a=vec3(1),b=vec3(1.,.945,.72),c=vec3(.992,.722,.388),d=vec3(.933,.353,.212),e=vec3(.70,.07,.227),f=vec3(.369,.075,.314);x=clamp(x,0.,1.)*5.;return x<1.?mix(a,b,x):x<2.?mix(b,c,x-1.):x<3.?mix(c,d,x-2.):x<4.?mix(d,e,x-3.):mix(e,f,x-4.);}
+void main(){vec2 c=gl_FragCoord.xy/cell;float e=exp2(L);if(L<.5)e=.75;
+ vec2 dx=(U(c+vec2(e,0))-U(c-vec2(e,0)))/(2.*e),dy=(U(c+vec2(0,e))-U(c-vec2(0,e)))/(2.*e);
+ float g=length(vec4(dx,dy));float x=1.-exp(-max(g-.016,0.)*11.);float ca=smoothstep(.10,.75,G(c).x);vec3 k=mix(M(x),M(x)*vec3(1.,.905,.865),ca*.9);
+ float r=G(c).w+(L<.5?(vn(c*.42)-.5)*.12:0.),w=fwidth(r)+1e-4;
+ if(L<.5){float a=1.-smoothstep(.7,1.6,abs(r-.30)/w),b=1.-smoothstep(.7,1.6,abs(r-.62)/w);k=mix(k,vec3(.24,.60,.30),a*.9);k=mix(k,vec3(.48,.20,.60),b*.9);}
+ else{vec2 q=abs(fract(c/exp2(L))-.5);k*=1.-.045*step(.5-1./(cell*exp2(L)),max(q.x,q.y));}
+ o=vec4(k,1);}`;
+    const sh=(t,x)=>{const h=gl.createShader(t);gl.shaderSource(h,x);gl.compileShader(h);return h},prg=f=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,V));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||'shader');const u=n=>gl.getUniformLocation(p,n);return{p,u}};
+    try{
+      const A=prg(STEP),B=prg(SHOW),uS=A.u('S'),uT=A.u('t'),uL=B.u('L'),uC=B.u('cell');
+      gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+      let W,Hh,tx=[],fb=[],cur=0,cell=3,dpr=1,level=0,T=0,storms=[],on=false,raf=0,next=0,wide=true;
+      const init=()=>{const w=cv.clientWidth,h=cv.clientHeight;dpr=Math.min(devicePixelRatio||1,1.5);cv.width=w*dpr;cv.height=h*dpr;wide=w>860;const css=wide?3:2.4;cell=css*dpr;
+        W=Math.ceil(w/css/8)*8;Hh=Math.ceil(h/css/8)*8;tx.forEach(t=>gl.deleteTexture(t));fb.forEach(f=>gl.deleteFramebuffer(f));tx=[];fb=[];
+        const d=new Float32Array(W*Hh*4);for(let i=0;i<W*Hh;i++)d[i*4]=.09;
+        for(let i=0;i<2;i++){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,W,Hh,0,gl.RGBA,gl.FLOAT,d);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+          const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);tx.push(t);fb.push(f)}
+        if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('float target');
+        storms=[];T=0;next=0;
+        const seed=wide?[[.80,.70,10,0],[.95,.40,8,16],[.66,.34,9,40],[.88,.16,7,66]]:[[.62,.30,8,0],[.16,.22,7,34],[.88,.14,6,62]];
+        seed.forEach(([x,y,r,d])=>storms.push(make(x*W,y*Hh,r,-d)));for(let i=0;i<430;i++)step()};
+      const make=(x,y,r,t)=>({x,y,r,t,met:0,c:[0,1,2].map(i=>{const a=Math.random()*6.283,d=i?r*(.9+Math.random()*.9):0;return[x+Math.cos(a)*d,y+Math.sin(a)*d,r*(i?.5+Math.random()*.35:.85),i*7*Math.random()]})});
+      const add=(x,y,r=9)=>{storms.push(make(x,y,r,0));if(storms.length>8)storms.shift()};
+      const auto=()=>{const x=wide?.46+Math.random()*.5:.06+Math.random()*.88,y=wide?.12+Math.random()*.78:.08+Math.random()*.32;add(x*W,y*Hh,(wide?7:5.5)+Math.random()*4)};
+      const rad=s=>s.t<=0?0:s.r+2.1*Math.pow(s.t,.62);
+      const step=()=>{T+=.2;const u=new Float32Array(96);storms.forEach((s,i)=>{s.t+=.2;s.c.forEach((c,j)=>{const k=s.t-c[3];u.set([c[0],c[1],c[2],k>0&&k<26?Math.sin(Math.PI*k/26):0],(i*3+j)*4)})});
+        gl.useProgram(A.p);gl.uniform4fv(uS,u);gl.uniform1f(uT,T);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx[cur]);gl.bindFramebuffer(gl.FRAMEBUFFER,fb[1-cur]);gl.viewport(0,0,W,Hh);gl.drawArrays(gl.TRIANGLES,0,3);cur=1-cur};
+      const collide=()=>{for(let i=0;i<storms.length;i++)for(let j=i+1;j<storms.length;j++){const a=storms[i],b=storms[j];if(a.met||b.met||a.t<45||b.t<45)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),ra=rad(a),rb=rad(b);if(d<ra+rb&&d>30){a.met=b.met=1;const k=ra/(ra+rb),x=a.x+dx*k,y=a.y+dy*k;if(!wide||x>W*.42)add(x,y,7);return}}};
+      const paint=()=>{gl.bindTexture(gl.TEXTURE_2D,tx[cur]);if(level)gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,level?gl.NEAREST_MIPMAP_NEAREST:gl.LINEAR);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(B.p);gl.uniform1f(uL,level);gl.uniform1f(uC,cell);gl.drawArrays(gl.TRIANGLES,0,3)};
+      let until=0,last=0;const loop=now=>{raf=0;if(!on)return;const n=Math.max(1,Math.min(4,Math.round((now-last)*.11)));last=now;for(let i=0;i<n;i++)step();storms=storms.filter(s=>s.t<360);if(!calm){if(T>next){auto();next=T+95+Math.random()*70}collide()}paint();if(!calm||T<until)go()},go=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+      const start=()=>{init();next=T+50;paint();go()};
+      $('go').addEventListener('click',()=>{if(wide)add((.55+Math.random()*.4)*W,(.25+Math.random()*.6)*Hh,11);else add((.2+Math.random()*.6)*W,(.12+Math.random()*.24)*Hh,8);until=T+130;go()});
+      hero.addEventListener('click',e=>{if(e.target.closest('a,label,input,button,.seg'))return;const b=cv.getBoundingClientRect();add((e.clientX-b.left)/b.width*W,(1-(e.clientY-b.top)/b.height)*Hh,wide?11:8);until=T+130;go()});
+      const say=['At 3 km the edges are sharp.','','At 12.5 km they blur, but you can still find them.','At 25 km, where most global AI models run, not much is left.'];
+      $('res').addEventListener('change',e=>{level=+e.target.value;$('resout').textContent=say[level];paint()});
+      seen(hero,v=>{on=v&&!document.hidden;if(on)go()});document.addEventListener('visibilitychange',()=>{on=!document.hidden&&hero.getBoundingClientRect().bottom>0;if(on)go()});
+      let lw=0;new ResizeObserver(()=>{if(Math.abs(cv.clientWidth-lw)>2){lw=cv.clientWidth;try{start()}catch(e){still()}}}).observe(cv);
+      cv.addEventListener('webglcontextlost',e=>{e.preventDefault();on=false});
+    }catch(e){still()}
+  }
+}
+
+{ // Weather by size and duration (km, hours)
+  const svg=$('stom'),B=[
+    ['Cold pools','PhD and Virginia, 2016 to 2021',[8,220],[.6,9],'#ee5a36',1],
+    ['Clouds and sunlight','Argonne, 2022 to 2023',[.6,7],[.12,1],'#fdb863',2],
+    ['Storms','StormCast at NVIDIA, 2023 to 2024',[3,1200],[1.5,14],'#b3123a',3],
+    ['Global weather','Global AI models at RWE, 2024 to 2026',[700,16000],[26,360],'#5e1350',4],
+    ['Seasons ahead','Subseasonal to seasonal prediction',[3500,34000],[400,2600],'#121113',5]];
+  const draw=()=>{const w=svg.clientWidth,h=svg.clientHeight,n=w<860,l=n?66:92,b=46,t=14,r=6,X=k=>l+(w-l-r)*(Math.log10(k)+.4)/5,Y=v=>h-b-(h-b-t)*(Math.log10(v)+1.05)/4.7;
+    svg.setAttribute('viewBox',`0 0 ${w} ${h}`);let s='';
+    for(const[k,a]of[[1,'1 km'],[10,'10'],[100,'100'],[1000,n?'1,000':'1,000 km'],[10000,n?'10,000':'10,000 km']])s+=`<path d="M${X(k)} ${t}V${h-b}" stroke="#dedce0"/><text class="ax" x="${X(k)}" y="${h-18}" text-anchor="middle">${a}</text>`;
+    for(const[v,a]of[[.1667,'10 min'],[1,'1 hour'],[24,'1 day'],[168,'1 week'],[720,'1 month'],[2190,'1 season']])s+=`<path d="M${l} ${Y(v)}H${w-r}" stroke="#dedce0"/><text class="ax" x="${l-10}" y="${Y(v)+5}" text-anchor="end">${a}</text>`;
+    s+=`<rect x="${l}" y="${t}" width="${X(25)-l}" height="${h-b-t}" fill="#121113" fill-opacity=".045"/><path d="M${X(25)} ${t}V${h-b}" stroke="#121113" stroke-dasharray="5 5"/><text class="ax" x="${X(25)-10}" y="${t+20}" text-anchor="end">Too small for</text><text class="ax" x="${X(25)-10}" y="${t+39}" text-anchor="end">most global AI</text>`;
+    const c=B.map(([,,k,v])=>[(X(k[0])+X(k[1]))/2,(Y(v[0])+Y(v[1]))/2]);
+    B.forEach(([a,y,k,v,col],i)=>{const rx=(X(k[1])-X(k[0]))/2,ry=(Y(v[0])-Y(v[1]))/2,[x0,y0]=c[i];s+=`<ellipse cx="${x0}" cy="${y0}" rx="${rx}" ry="${ry}" transform="rotate(${i==4?0:-6} ${x0} ${y0})" fill="${col}" fill-opacity="${i==1?.5:.2}" stroke="${col}" stroke-width="1.500"/>`});
+    s+=`<path d="M${c.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#121113" stroke-width="1.800" stroke-dasharray="1 6" stroke-linecap="round"/>`;
+    const short=['PhD and Virginia','Argonne','StormCast, NVIDIA','RWE','Seasonal prediction'];
+    B.forEach(([a,y,k,v,col],i)=>{const[x0,y0]=c[i],rx=(X(k[1])-X(k[0]))/2,ry=(Y(v[0])-Y(v[1]))/2,[lx,ly,an]=[[x0+rx+8,y0+34,'start'],n?[x0+rx+8,y0+22,'start']:[x0-rx,y0-ry-26,'start'],n?[x0,y0-ry-30,'end']:[x0+rx+12,y0-10,'start'],[x0-rx-10,y0-4,'end'],[x0-rx-10,y0-4,'end']][i];
+      s+=`<circle cx="${x0}" cy="${y0}" r="6" fill="${col}" stroke="#fff" stroke-width="2"/><g text-anchor="${an}" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round"><text x="${lx}" y="${ly}">${a}</text><text class="yr" x="${lx}" y="${ly+19}">${n?short[i]:y}</text></g>`});
+    svg.innerHTML=s};
+  const roS=new ResizeObserver(draw);roS.observe(svg);
+}
+
+{ // The PhD method on a simulated scatterometer scene: wind, gradient of the wind, flagged regions
+  const cv=$('meth'),x=cv.getContext('2d'),N=40;let seed=5,data;
+  const ramp=[[246,244,243],[255,236,170],[253,184,99],[238,90,54],[179,18,58],[94,19,80]],col=v=>{v=Math.max(0,Math.min(.9999,v))*5;const i=v|0,f=v-i;return ramp[i].map((a,k)=>Math.round(a+(ramp[i+1][k]-a)*f))};
+  const make=()=>{let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<5;i++)r();
+    const pools=[],want=3+Math.floor(r()*2.9);for(let t=0;t<200&&pools.length<want;t++){const R=4+r()*4.6,p=[R+2+r()*(N-2*R-4),R+2+r()*(N-2*R-4),R,3.6+r()*2.4,r()*6.28];if(pools.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>q[2]+R+3))pools.push(p)}
+    const ph=[...Array(8)].map(()=>r()*6.28),u=[],v=[];
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=-5+.5*Math.sin(i*.13+ph[0])+.45*Math.cos(j*.17+ph[1])+.2*Math.sin((i+j)*.4+ph[2]),b=.8*Math.sin(i*.09+ph[3])+.4*Math.cos(j*.14+ph[4])+.2*Math.sin((i-j)*.37+ph[5]);
+      for(const[px,py,R,V,o]of pools){const dx=i-px,dy=j-py,d=Math.hypot(dx,dy)+1e-6,th=Math.atan2(dy,dx),Rr=R*(1+.11*Math.sin(3*th+o)+.06*Math.sin(5*th-o)),f=V*Math.min(1,d/Rr)*(1/(1+Math.exp((d-Rr)*2.6)));a+=dx/d*f;b+=dy/d*f}
+      u.push(a+(r()-.5)*.35);v.push(b+(r()-.5)*.35)}
+    const at=(A,i,j)=>A[Math.max(0,Math.min(N-1,j))*N+Math.max(0,Math.min(N-1,i))],g=[];
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++)g.push(Math.hypot(at(u,i+1,j)-at(u,i-1,j),at(u,i,j+1)-at(u,i,j-1),at(v,i+1,j)-at(v,i-1,j),at(v,i,j+1)-at(v,i,j-1))/2);
+    // flag strong gradients, then keep the regions they enclose
+    const m=g.map(q=>q>.95),out=new Uint8Array(N*N),st=[];for(let k=0;k<N;k++)st.push([k,0],[k,N-1],[0,k],[N-1,k]);
+    while(st.length){const[i,j]=st.pop();if(i<0||j<0||i>=N||j>=N||out[j*N+i]||m[j*N+i])continue;out[j*N+i]=1;st.push([i+1,j],[i-1,j],[i,j+1],[i,j-1])}
+    const lab=new Uint8Array(N*N);let n=0;for(let k=0;k<N*N;k++)if(!out[k]&&!lab[k]){const c=[],q=[k];lab[k]=99;while(q.length){const z=q.pop(),i=z%N,j=z/N|0;c.push(z);for(const[a,b]of[[i+1,j],[i-1,j],[i,j+1],[i,j-1]])if(a>=0&&b>=0&&a<N&&b<N&&!out[b*N+a]&&!lab[b*N+a]){lab[b*N+a]=99;q.push(b*N+a)}}if(c.length>22){n++;c.forEach(z=>lab[z]=n)}else c.forEach(z=>lab[z]=0)}
+    data={u,v,g,lab,n};$('found').textContent=`The algorithm found ${['none','one','two','three','four','five'][n]||n} here.`};
+  const draw=()=>{const w=cv.clientWidth||cv.parentNode.clientWidth,gap=w<700?10:18,S=(w-gap*2)/3,d=Math.min(devicePixelRatio||1,2);cv.style.height=S+'px';cv.width=w*d;cv.height=S*d;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,S);const c=S/N,{u,v,g,lab}=data;
+    x.fillStyle='#f6f4f3';for(const k of[0,1,2])x.fillRect(k*(S+gap),0,S,S);
+    x.save();x.beginPath();x.rect(0,0,S,S);x.clip();x.lineWidth=Math.max(.9,c*.13);const e=S<200?4:2;for(let j=0;j<N;j+=e)for(let i=0;i<N;i+=e){const a=u[j*N+i],b=v[j*N+i],sp=Math.hypot(a,b),L=c*e*.21*Math.min(2,sp/3.8),px=(i+.5*e)*c,py=(j+.5*e)*c,t=Math.atan2(b,a),ex=px+Math.cos(t)*L*1.6,ey=py+Math.sin(t)*L*1.6;x.strokeStyle=`rgba(18,17,19,${Math.min(1,.12+sp*.09)})`;x.beginPath();x.moveTo(px-Math.cos(t)*L*1.6,py-Math.sin(t)*L*1.6);x.lineTo(ex,ey);x.moveTo(ex-Math.cos(t-.6)*L,ey-Math.sin(t-.6)*L);x.lineTo(ex,ey);x.lineTo(ex-Math.cos(t+.6)*L,ey-Math.sin(t+.6)*L);x.stroke()}x.restore();
+    const cell=(o,i,j)=>{const a=o+Math.floor(i*c*d)/d,b=Math.floor(j*c*d)/d;x.fillRect(a,b,Math.ceil(c*d+.01)/d,Math.ceil(c*d+.01)/d)};
+    for(const p of[1,2]){const o=p*(S+gap);x.save();x.beginPath();x.rect(o,0,S,S);x.clip();for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=col((g[j*N+i]-.3)/2.3),l=p==2;x.fillStyle=l?(lab[j*N+i]?'#fde3cf':'#f6f4f3'):`rgb(${q})`;cell(o,i,j)}
+      if(p==2){x.strokeStyle='#b3123a';x.lineWidth=Math.max(1.5,c*.34);x.lineCap='square';x.beginPath();for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=lab[j*N+i];if(!k)continue;if(i+1>=N||!lab[j*N+i+1]){x.moveTo(o+(i+1)*c,j*c);x.lineTo(o+(i+1)*c,(j+1)*c)}if(!i||!lab[j*N+i-1]){x.moveTo(o+i*c,j*c);x.lineTo(o+i*c,(j+1)*c)}if(j+1>=N||!lab[(j+1)*N+i]){x.moveTo(o+i*c,(j+1)*c);x.lineTo(o+(i+1)*c,(j+1)*c)}if(!j||!lab[(j-1)*N+i]){x.moveTo(o+i*c,j*c);x.lineTo(o+(i+1)*c,j*c)}}x.stroke()}x.restore()}};
+  make();$('scene').addEventListener('click',()=>{seed=(seed*7+11)%99991;make();draw()});let lw=0;const roM=new ResizeObserver(()=>{if(cv.clientWidth!==lw){lw=cv.clientWidth;draw()}});roM.observe(cv);
+}
+
+{ // Sunlight in a cloud. Images, percentages and paths all come from one offline Monte Carlo run (Henyey-Greenstein, g = 0.85)
+  const P={"up":[0.1699,0.3496,0.4926,0.5792,0.6334],"p":[[[1,-301,-346,891,565,979,585,990,597,1051,639,1915,-116],[0,-325,-213,919,728,1346,1358],[0,-326,-434,863,480,1007,559,2499,717],[0,-375,-379,818,531,900,585,915,614,1149,1880],[0,-160,-603,1020,323,1566,1105],[0,-102,-524,1079,400,1141,458,1100,564,1086,633,2446,1278],[1,-381,-337,814,571,963,578,2313,-76],[0,-305,-394,886,519,1171,696,2350,1037],[0,-22,-420,1161,503,2260,1545],[0,-297,-529,889,389,1012,530,1049,638,2027,1775],[0,-246,-587,937,336,1630,833],[0,-304,-621,879,301,984,514,1009,606,1070,712,1534,2005],[1,-335,-385,968,614,2027,515],[0,-239,-598,943,325,938,345,1058,557,1588,1961],[0,59,-307,1243,614,1118,694,-21,1670],[0,-308,-374,883,538,908,563,938,615,942,669,913,709,111,1976],[0,-333,-395,858,517,899,558,961,632,1734,1917],[1,-276,-376,938,553,1024,625,1100,620,1266,-871],[0,-301,-645,881,278,1028,380,2332,1123],[0,-321,-286,883,629,2080,1572],[0,-453,-362,742,545,759,556,751,529,757,918],[0,-138,-453,1090,499,1205,561,1248,570,2599,1113],[0,-236,-578,947,344,972,370,-74,1455],[1,-323,-427,867,487,2353,428],[0,53,-403,1245,530,1368,592,1456,653,2322,1871],[0,-297,-579,887,341,963,390,2070,859],[0,-297,-392,896,522,998,535,2496,624],[0,-97,-360,1089,558,1228,674,2168,1843],[0,-194,-332,996,581,1119,652,493,1182],[1,-219,-478,967,441,2200,375],[0,-57,-499,1123,426,1294,517,2740,916],[0,-232,-476,954,442,1130,586,1399,1237],[0,40,-516,1218,412,1260,441,1294,477,1360,581,1427,674,2708,1453],[0,34,-464,1214,463,1322,558,2392,1681]],[[1,-367,-387,826,524,886,557,901,553,939,571,960,607,977,622,989,641,960,643,946,647,950,654,951,630,962,618,1278,484],[0,-454,-344,742,562,754,565,1104,803],[0,-277,-590,906,332,956,379,2444,196],[1,-464,-379,748,539,783,581,845,624,872,636,895,658,939,633,948,631,981,640,1016,714,990,673,987,657,923,567,863,456,-496,-178],[0,-373,-385,819,526,989,620,2206,1496],[0,-236,-371,954,543,967,569,994,660,968,2160],[1,-220,-646,960,280,652,-1188],[0,-434,-310,768,599,814,660,-348,1679],[0,-278,-278,934,646,924,681,923,707,623,1370],[1,-263,-374,957,560,912,551,813,578,-254,-476],[0,-291,-389,899,524,970,605,972,619,988,639,1039,663,2317,1448],[0,-265,-698,915,229,998,269,2485,553],[1,-198,-622,982,303,978,331,2420,-122],[0,-134,-326,1055,589,1152,651,1178,658,1233,687,1252,692,1292,692,1302,683,1331,672,1343,674,1366,666,1963,873],[1,-316,-375,875,537,814,651,791,649,737,540,323,-161],[0,-325,-439,864,475,902,512,918,520,935,520,943,529,941,536,392,836],[0,-374,-392,842,536,867,581,876,616,915,659,914,2169],[1,-286,-429,905,487,1029,482,1181,466,1311,405,2706,-147],[0,-320,-430,869,483,905,508,939,490,1126,859],[0,-252,-629,929,295,957,319,1027,407,1030,449,1015,568,1192,1746],[1,-333,-293,879,631,1963,-7],[0,-261,-510,925,409,975,506,1040,593,1082,620,1172,608,1180,619,1237,657,1841,1864],[0,-275,-495,912,422,1001,454,1005,468,2025,1594],[1,-308,-377,883,535,919,557,926,511,962,408,960,364,921,285,924,273,-138,-822],[0,-455,-335,741,570,765,594,1270,2007],[0,-294,-309,899,600,925,617,934,615,905,624,901,621,826,725,767,2224],[1,-462,-352,737,557,803,548,855,529,878,542,-22,-191],[0,-308,-554,878,365,893,382,932,458,987,472,1975,825],[0,36,-422,1217,503,1225,504,1222,527,1230,561,1254,556,636,1923],[1,24,-379,1207,544,1214,538,1279,573,1331,640,1396,671,1406,670,1433,689,2816,107],[0,-229,-651,952,275,972,290,1013,304,1039,332,2442,865],[1,-445,-398,749,511,767,539,790,612,839,638,913,644,930,650,964,632,980,628,992,631,1025,674,1025,640,1011,623,987,619,952,639,860,665,848,666,801,649,358,53],[0,-254,-702,925,225,943,233,994,209,1001,213,967,207,727,800],[0,-237,-667,943,259,1005,266,2275,1087]],[[1,-313,-634,870,288,944,378,938,407,923,403,876,414,851,392,854,323,670,-785],[0,-231,-692,948,235,964,241,977,240,970,226,1001,203,1022,278,1046,308,1038,331,1042,348,1039,380,1031,397,1021,405,1027,429,1025,437,1017,420,1015,398,997,384,1015,373,1042,366,1065,385,1072,404,1073,433,1056,463,1054,494,1057,478,1066,476,1045,477,1034,486,1018,530,1031,491,1075,455,1226,389,1261,380,1250,384,1312,428,1306,434,1308,437,2228,1622],[1,40,-432,1221,493,955,-1030],[0,-283,-456,905,460,923,459,931,464,935,472,929,480,930,485,960,504,961,514,1003,488,978,462,953,456,-562,418],[1,49,-421,1240,516,1236,511,1177,526,1126,517,1124,499,1112,490,1090,487,1094,491,1103,488,1105,457,1084,391,1059,346,1057,238,1089,-601],[0,-303,-417,890,499,1192,1748],[1,-327,-417,863,496,886,521,889,533,885,617,874,616,869,601,837,572,832,514,540,-957],[0,-280,-343,911,568,950,588,925,594,910,611,876,627,840,650,-16,1882],[1,26,-524,1210,411,1243,425,1262,420,1290,400,1316,396,2682,-222],[0,-354,-485,848,441,863,451,875,405,883,407,1064,578,1106,611,1123,616,1118,636,1124,645,1095,648,1099,658,1093,671,1050,661,1044,653,1031,654,1002,680,995,679,992,686,912,1312],[1,-307,-403,905,529,892,413,550,-467],[0,-294,-414,919,517,935,535,910,534,-169,1123],[1,-282,-675,899,250,904,280,1349,-226],[0,-325,-460,879,465,2241,1093],[1,-408,-332,787,575,797,589,830,610,831,592,822,554,777,511,93,-824],[0,-251,-411,979,537,1026,555,1048,613,1060,617,1078,609,1112,610,1099,697,1108,733,1128,687,1146,694,1192,681,2600,1196],[1,9,-494,1188,433,1188,423,573,-947],[0,51,-510,1230,419,1241,424,1304,500,1380,538,1381,558,1314,621,496,1878],[1,-336,-442,873,485,899,516,937,578,928,631,921,647,910,644,908,628,884,617,864,613,857,624,851,626,865,617,872,607,867,611,859,608,810,631,754,645,730,662,733,666,697,649,-727,290],[0,-233,-406,955,510,966,532,969,562,958,572,921,572,918,577,1677,283],[1,-299,-581,890,345,888,334,875,322,711,-214],[0,-361,-506,827,410,906,460,2124,1335],[1,-307,-657,875,267,902,255,2361,-94],[0,-361,-477,852,459,890,482,890,506,899,527,933,522,959,525,971,563,977,552,971,552,951,570,943,546,948,526,-399,1159],[1,-327,-419,863,494,884,500,867,505,855,520,838,501,815,500,776,487,-39,59],[0,-256,-459,934,461,978,486,2065,1520],[1,-298,-514,895,409,843,16],[0,-301,-296,892,613,904,629,870,651,838,698,827,700,821,710,814,709,-252,1720],[1,-292,-712,892,218,908,244,895,238,890,240,344,7],[0,-341,-420,877,512,907,552,912,565,898,597,890,597,861,618,-256,1652],[1,-270,-613,924,317,933,329,945,313,936,306,906,301,318,-1079],[0,-448,-346,747,561,782,569,795,578,828,611,833,625,852,644,880,705,1316,2141],[1,20,-370,1208,556,1210,561,1148,643,1144,685,2402,224],[0,-278,-649,911,280,908,336,903,346,920,397,929,447,920,474,942,548,939,563,929,583,914,597,938,614,959,570,941,563,929,571,-242,677]],[[1,-338,-409,852,503,846,514,861,519,895,517,904,512,919,517,992,504,2460,196],[0,-488,-332,708,572,717,578,728,578,739,596,775,607,779,636,773,639,828,840],[1,-324,-510,892,428,908,419,929,395,924,380,925,368,937,363,533,-439],[0,-333,-610,857,314,278,967],[1,-441,-446,752,467,770,476,762,481,757,501,746,507,754,505,762,487,753,485,-398,-446],[1,-292,-610,892,312,920,301,944,285,967,296,962,302,953,304,952,300,957,286,948,247,951,237,962,236,974,223,977,226,977,229,974,227,965,213,964,177,628,-1157],[0,31,-478,1211,449,1242,488,1228,498,-267,617],[1,-225,-446,964,473,1005,492,967,565,964,563,978,537,1016,527,1017,535,1000,557,1004,589,984,597,984,602,977,600,979,605,970,612,883,-896],[0,-20,-394,1164,528,1194,616,1189,620,1198,609,1202,625,1220,640,1236,646,1250,645,1253,640,1239,622,1239,606,1225,607,1247,584,1273,590,1275,582,1284,595,1313,600,1296,609,1300,612,1329,609,2116,1193],[1,-344,-559,851,364,858,377,794,-407],[0,-268,-706,921,232,-517,658],[1,-290,-444,898,471,963,502,947,488,950,483,431,-788],[1,-334,-517,866,409,890,458,885,475,894,473,907,451,908,474,896,510,806,421],[0,-202,-664,977,263,982,263,989,252,1000,254,1010,234,913,269,912,274,901,272,900,263,927,255,933,258,938,270,932,261,927,270,933,294,927,303,927,314,934,321,931,311,913,314,905,327,912,330,910,334,895,336,918,325,926,330,914,372,869,364,877,369,1296,13],[1,-237,-691,942,237,963,240,984,180,2237,-658],[0,-317,-671,866,253,869,250,785,1749],[1,-283,-447,905,468,952,514,951,536,949,533,922,550,921,566,911,573,921,597,909,604,955,618,969,612,1863,-607],[1,-287,-372,904,540,925,551,924,514,932,505,942,502,961,507,967,504,980,486,983,488,985,473,972,483,976,526,985,543,981,538,983,523,962,532,978,558,978,586,993,618,1012,597,1012,585,1032,530,1018,472,1017,475,1037,474,1045,478,1061,473,1064,461,1065,486,1079,497,1064,496,1064,506,1076,515,1087,539,1069,557,1068,570,1076,589,1068,594,1053,581,1043,585,1033,580,1015,587,991,570,997,550,1007,541,1026,549,1027,561,1036,573,1049,556,1052,567,1064,575,1065,584,1061,599,1054,600,1049,592,1076,581,1070,627,1080,645,1059,630,1081,619,1072,604,1065,610,1056,608,1053,599,1040,595,1035,580,1028,577,422,537],[0,-317,-612,876,318,894,327,897,334,886,350,880,353,873,347,871,354,869,346,878,335,882,341,909,338,920,340,936,351,937,362,-531,824],[1,-441,-414,756,499,778,520,774,530,740,513,-700,493],[0,-343,-454,846,460,859,484,860,514,627,1131],[1,16,-514,1197,415,1206,420,1209,417,1192,423,1177,-306],[1,45,-520,1223,410,1223,416,1206,428,-310,329],[0,-341,-587,856,341,-222,1388],[1,-264,-628,918,296,924,292,921,287,929,249,925,239,965,-1261],[0,-324,-498,887,437,891,440,905,430,919,473,934,486,934,498,965,502,973,512,973,525,985,527,986,536,981,535,982,541,993,552,1010,560,1023,558,1044,541,1094,560,1132,598,1142,614,1141,629,1152,640,1157,638,1164,646,1199,645,1193,680,1190,681,1175,660,1181,659,1180,649,1170,607,1150,588,1152,608,1146,611,1148,624,1151,622,1148,624,1146,620,1178,627,1173,626,1176,622,1187,623,1200,648,1222,665,1239,687,1263,689,1638,1626],[1,-344,-377,848,534,866,553,883,612,879,635,866,645,853,623,834,621,830,625,848,636,869,633,866,615,857,603,-121,-296],[0,-311,-664,871,260,928,278,963,280,961,284,967,287,2368,822],[1,-286,-676,895,249,914,228,919,201,2204,-555],[1,-324,-536,878,397,871,393,289,-640],[0,-351,-418,840,494,845,514,867,541,887,545,652,713],[1,1,-492,1195,444,1204,452,1188,453,1186,447,1181,452,1164,512,1153,514,1092,463,1074,462,1073,453,1062,450,1059,439,1037,430,1038,409,1050,417,1057,414,2453,-215],[0,-294,-672,898,264,886,264,880,256,874,278,-82,492],[1,-292,-562,904,370,908,369,1037,33]],[[1,-153,-348,1035,568,1048,569,1045,562,1053,562,1073,577,1067,574,199,-649],[0,-144,-363,1051,557,1054,565,1045,563,1052,554,1049,539,-391,957],[1,-355,-538,836,381,842,380,842,374,1190,-180],[1,-362,-477,830,440,835,433,852,429,858,436,853,445,852,434,858,432,856,439,862,442,881,413,879,417,875,410,860,412,881,417,876,409,885,399,895,401,890,394,882,395,898,409,921,377,925,393,889,392,886,401,885,391,881,399,872,394,882,386,913,409,925,411,921,412,924,411,916,403,936,388,926,390,919,354,911,365,913,368,919,360,924,362,921,358,896,353,904,352,911,361,905,351,910,350,903,330,908,323,920,317,911,313,910,306,895,336,884,324,892,321,888,324,880,297,875,327,897,319,913,332,910,334,907,314,877,318,-563,-103],[0,-341,-432,853,486,-647,566],[1,-333,-351,859,559,860,565,815,593,-680,418],[0,-365,-519,823,397,825,404,-641,718],[1,-332,-408,859,505,862,492,870,489,874,479,901,474,909,480,900,506,896,503,878,528,882,535,892,537,893,545,891,542,868,550,865,550,870,536,867,532,860,544,842,537,852,528,846,527,847,531,857,529,850,510,851,520,859,519,839,520,844,504,841,510,853,521,848,517,-79,415],[1,-106,-447,1078,474,1103,533,2540,102],[0,-431,-431,761,480,768,490,2268,530],[1,-251,-599,932,324,921,353,943,364,942,375,945,373,946,357,934,355,929,360,927,356,933,355,932,338,933,347,926,349,932,347,931,352,936,348,925,336,929,326,920,329,933,343,934,337,927,340,916,334,910,315,891,311,895,299,920,298,916,303,899,294,893,295,893,328,1621,-984],[1,-452,-417,742,492,759,496,762,501,-596,-165],[0,-332,-597,852,323,861,325,873,318,893,334,886,333,-15,963],[1,-238,-388,951,527,1002,557,1023,544,1052,535,175,-687],[1,-351,-315,843,593,850,613,857,617,868,615,864,616,863,581,847,555,855,545,851,542,855,538,868,530,871,539,867,535,874,526,871,528,869,518,857,506,861,505,865,517,858,519,849,510,844,522,852,605,312,437],[0,-265,-711,921,222,920,235,909,241,155,1348],[1,-361,-524,836,398,836,388,-487,-331],[1,-88,-379,1098,540,1101,534,1154,501,1083,510,1113,512,1117,508,1129,523,1113,583,1103,575,1111,574,1095,566,1098,573,1089,574,1093,577,1099,571,1098,563,1085,564,1081,556,1083,563,1082,557,1092,558,1096,552,1091,554,1097,556,1088,553,1082,559,1054,551,1051,543,1095,-965],[0,-345,-380,847,531,853,532,857,543,843,565,857,557,857,553,860,570,884,569,893,558,894,561,878,559,881,561,878,564,890,564,887,571,893,578,861,605,848,608,-475,653],[1,-350,-506,838,410,841,416,817,508,812,505,939,-964],[1,-326,-379,866,532,874,532,877,530,873,531,868,524,848,528,842,534,831,531,822,534,820,530,832,524,1837,-590],[0,-287,-431,902,484,922,492,928,502,908,514,-491,1055],[1,-296,-302,897,607,909,610,898,597,897,588,895,591,924,609,946,602,940,591,942,596,948,596,946,581,939,576,945,584,949,571,943,562,934,559,927,563,924,555,935,534,939,536,938,543,943,540,936,530,929,533,908,516,888,519,890,525,886,531,892,520,888,528,894,529,890,527,886,534,889,541,880,546,834,603,-472,520],[0,-285,-656,896,268,905,274,917,273,912,281,911,274,901,280,894,271,889,272,890,276,902,281,893,297,898,299,909,327,915,321,921,326,921,313,907,307,905,300,929,274,934,273,935,278,944,280,949,294,941,300,941,309,933,312,932,307,945,304,936,299,930,301,934,310,928,302,921,313,927,318,928,361,934,360,944,369,930,359,938,354,926,363,929,359,921,361,914,408,911,403,921,370,917,357,922,359,922,364,902,378,893,372,884,375,896,368,887,370,895,374,878,357,872,365,873,374,881,387,874,360,848,361,859,354,881,360,866,363,873,365,882,387,890,384,886,377,892,371,896,383,-38,915],[1,-279,-403,910,511,920,514,934,545,928,551,925,543,929,536,2207,-249],[1,-271,-709,909,218,921,210,972,219,976,232,969,215,-443,-300],[0,-473,-413,720,496,730,497,717,518,637,1336],[1,-475,-346,721,559,730,569,727,573,725,569,737,544,749,551,760,546,761,540,765,543,766,539,759,540,774,524,771,511,775,512,762,530,772,538,771,534,780,532,692,310],[1,-442,-391,754,517,755,533,769,530,777,519,783,525,778,534,769,529,762,534,748,534,773,529,785,534,798,532,809,512,804,486,1168,-969],[0,-316,-479,880,441,873,451,877,453,863,456,863,466,881,475,876,476,877,466,878,475,872,473,867,482,-253,803],[1,-325,-404,865,508,890,517,907,509,922,515,907,509,909,518,895,519,890,524,878,524,880,514,858,524,849,520,829,526,829,502,848,481,855,480,845,469,-628,183],[1,-268,-461,923,462,923,450,913,448,870,318,919,285,968,260,966,257,-358,-448],[0,-227,-644,953,282,963,287,975,278,979,282,994,280,989,282,990,279,978,268,986,254,973,245,970,236,981,262,990,261,985,273,994,279,1014,270,1010,267,1000,274,992,264,1004,238,1013,245,1004,257,996,251,1001,258,988,267,990,258,998,258,991,263,977,255,986,261,994,255,984,262,994,269,991,269,994,264,987,261,964,287,956,287,955,297,946,291,955,289,960,300,956,289,971,296,972,303,970,300,966,305,939,313,931,307,931,313,949,316,926,287,919,294,918,291,920,299,914,306,922,310,924,319,928,323,934,312,930,307,920,316,887,322,883,332,892,342,896,322,892,293,902,298,925,333,911,341,920,347,913,354,463,1788],[1,-355,-488,834,427,849,435,849,430,841,436,838,427,818,425,-681,403]]]},box=$('cloud'),im=[...box.querySelectorAll('img')],cv=$('ph'),x=cv.getContext('2d'),r=$('tau');let w,h,k,ox,oy,on=false,raf=0,live=[],next=0,q=0;
+  const load=()=>im.forEach(i=>{if(i.dataset.src){i.src=i.dataset.src;delete i.dataset.src}});
+  const set=()=>{const t=+r.value,a=Math.min(3,Math.floor(t)),f=t-a;im.forEach((e,i)=>{e.style.opacity=i<=a?1:i==a+1?f:0});const u=P.up[a]+(P.up[a+1]-P.up[a])*f,n=Math.round(u*100);$('rf').textContent=n+'%';$('tr').textContent=100-n+'%'};
+  r.addEventListener('input',()=>{load();set();if(calm)still()});
+  const size=()=>{const d=Math.min(devicePixelRatio||1,2);w=box.clientWidth;h=box.clientHeight;cv.width=w*d;cv.height=h*d;x.setTransform(d,0,0,d,0,0);x.lineCap=x.lineJoin='round';k=Math.max(w/1920,h/864);ox=(w-1920*k)*.53;oy=(h-864*k)*.5};
+  const make=()=>{const set=P.p[Math.round(+r.value)],[u,...c]=set[q++%set.length],pt=[];let L=0;for(let i=0;i<c.length;i+=2){const a=c[i]*k+ox,b=c[i+1]*k+oy;if(i)L+=Math.hypot(a-pt[pt.length-1][0],b-pt[pt.length-1][1]);pt.push([a,b,L])}return{u,pt,L,s:-1}};
+  const seg=(p,a,b)=>{x.beginPath();let go=false;for(let i=1;i<p.pt.length;i++){const[m,n,l]=p.pt[i-1],[s,t,e]=p.pt[i];if(e<a)continue;if(l>b)break;const f=v=>Math.max(0,Math.min(1,(v-l)/(e-l||1))),g=f(a),z=f(b);if(!go){x.moveTo(m+(s-m)*g,n+(t-n)*g);go=true}x.lineTo(m+(s-m)*z,n+(t-n)*z)}x.stroke()};
+  const col=(p,a)=>p.u?`rgba(255,216,77,${a})`:`rgba(255,106,43,${a})`;
+  const line=(p,a,b,al)=>{x.strokeStyle=`rgba(40,24,60,${al*.28})`;x.lineWidth=3.6;seg(p,a,b);x.strokeStyle=col(p,al);x.lineWidth=1.7;seg(p,a,b)};
+  const still=()=>{x.clearRect(0,0,w,h);for(let i=0;i<9;i++){const p=make();line(p,0,p.L,.75)}};
+  const loop=t=>{raf=0;if(!on)return;x.clearRect(0,0,w,h);if(t>next&&live.length<7){live.push({...make(),t0:t});next=t+620}
+    const v=Math.max(330,w*.42)/1000,T=Math.max(230,w*.26);live=live.filter(p=>{const d=(t-p.t0)*v;if(d-T>p.L)return false;for(let i=0;i<6;i++){const a=Math.max(0,d-T*(6-i)/6),b=Math.min(p.L,d-T*(5-i)/6);if(b>a)line(p,a,b,.16+.15*i)}if(d<p.L){const e=p.pt.findIndex(c=>c[2]>=d),A=p.pt[e-1]||p.pt[0],B=p.pt[e],f=(d-A[2])/(B[2]-A[2]||1),X=A[0]+(B[0]-A[0])*f,Y=A[1]+(B[1]-A[1])*f;x.fillStyle=col(p,.35);x.beginPath();x.arc(X,Y,6,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(X,Y,2.4,0,7);x.fill()}return true});raf=requestAnimationFrame(loop)};
+  seen(box,v=>{on=v;if(v){load();set();if(calm)still();else if(!raf)raf=requestAnimationFrame(loop)}},{rootMargin:'200px'});
+  const roP=new ResizeObserver(()=>{size();live=[];if(calm)still()});roP.observe(box);size();set();
+}
+
+{ // Noise to storm: a real StormCast reflectivity field, with noise added back
+  const G={"w":183,"h":147,"s":"a441dba6bda4c2a3ca109dca3ba46ce2cbfh2gfdgfa3f2ba2ghdi2fd3efea7bcfhg2i2h2gfe5d2a72dca50ce2c2ghg2fghga3eca3d2cacfh2cde2ba7cg2iji3hgfe4d3c4b2a4e2fgfcaei2ecbc3b10a37c2a3c2a40ba4cbc2e2aefhfda3ba8chi2fd3a8bfhjk2h3gfd2fed2b2c2b3a3dh2fgfeacgfc3d2c3b8a2c2ba3ba29ba44c2a4bc3ba3efdca12cfgf2d2ab2a7fjijiefg2ed2f2e3db2a4bceh4gfdf2d6c4b3a10b2a63ba11b2a2bdc3dbc2bd2eba11bhj2fe2dab2a6cgjhfe2fgj2fdef3hieg2dcbcefg2hj2hg5fd3bc2b5a9b2c3ba75e2dcb3c2acdeca11chj2ec2a2b2a6cdc2dcefhj2fd2e2fik2j2ifefghgfhj2hg2i2g2c8b3a10bc4ba74d2ba3bc2a3ba13h2gba15c2bdeh2fed4egk2ikjfhfgig2j2h2gfg2fdcd2c8ba3c5b3c2ba78ba3cba16cghda17c3a2bd6e2f2h2fgjigfhj3hifed4cd3c2d3c3a3c2d3b2a104be2ca17cefca3c4d3bcghg2i3egi2gi2hgigedcd3c2ed5ba2c2d3ba126bcdb2a3c3bde2cef2g2fgfe2fhi3gig2fcd2c2d2e3d2bab2c4ba125bdbab3abc2fhie2dacef2hihdcefhi2h2ihfde2d3e2f2edcb2c5a126cdca6cehi2cb2a3cegh2fefh4g2hgede7f3c2bcdec2ba126b2a8efdcba6bdfgf3h5g2fe4f3edef2dcbcf2dca127c2a11cba3b2abcd2ehigi3hg2e4f5def2ecb2cd2a143b2a3bc3efj2ijkg2hge2fgf3g2fe2feb2cbc2a140b2a2ba4c3efj2ijieg2fe2fgf3g2hef2ecbcba141b3a6bc3de2hih2ef3ef2gfe3ghefedcb4a135b3a11cd3c2defg2f2e4fg2e4f2e2cbac2dca133b4a12c2b2cdcdf3d2e3f3e5d3ca2bce2b2a130b4a13bc2b5efged2e2fg2fef2edc2ba3cfeb2a14c2a95ba3ca13b4a2b4aba6bcdc2b2ade3d2efg3fef2ed3ba4d3a15c2a94b2abfgea11bc3b3c5b8cdc3b2ce3d2efgigfe3d4ca4cd2ba107bf2ea2dh2fa10bcd2c5d4cbc2b5c4b2ce2d2ef2higfe2d5cba3bd2ca107dh2da2ehgca9bc2de5f3edc5b4c2bc2bcde2def2ghf2eded4cba4c3ba106beda2cef2da9cdefg4h2ihe2dc4b4c2bd2bde5f2g2e2dcd2ed2cba5c4a14c2a91ba3cdc2ba3ba2bcdefgih2gi3hgfed3cb5c5ede3fe2dacdc6d2ca5bc4a13d2ba92d2bab3ab5d2e2ik3lhih2jigf2e2c2bc8de6cba2b5d3cba8c2a107e2da2b2a2bc3d2e2fihk2mikji3gfgfed2c4d3c3de2d3cba7d3cba117d2a7bc2de4gi2jkh3ih3g4ed3ec7bcdc4ba9c2b2a24b2a96b2a2c2d2e4j2i3hg2h2ij2hgfe2ghgc4d2ca2b6a9b3a25b2a96ba3bcde3fj3ijihj2igij2g2ihg4cb2cd2ba8b2a8b2a25b3a94c2a3bcg2fg2hij4lmkjhgi2h2jigf3ecb4a8ba38b2a94cb4dgh3jihgj2klm2ijih2i2h4f3ed2cba6ba40b3a96b2cdgh2klkhk2jklmlkjihfi2hklihgfegfdca46b3a97b2cdfj2k2jilkhlmlml2kgdfg2ijih2gfhgdca45bcba97b2c2dfj2k2hgh3k2l4jfdcdgi3h2fefedcba44bcba44b2a51b2cdeg3fhgd2fhjklk2lhd2cdhjlig2fed2c2b3a87bdcba51bc2defg5df2hkj3hj2fcdg2kljgfe2d2c2a2ba72d2a9bc2ad3ca22ba28bcd2e2f3ihef2ghi2ghj2ijdgij2hged4ca75bfgda6b3cb2ce3dba49bd2e4fg2hf4gj2ihj2ijfglmkhged2c3a76fheba4b5abdghfec2bafgda43bde3fh2g2hf5h2ghihghghl2kjgfbdec4a74cd2ba3bc2b2a2bfh2gedgfdijga43cde2g2k2hjfg3f2g3hjih4g2k2hf2h2ghc2a44bca3bd2bcdba13ba2bd4ba3bc3ac3g3fdhigcijgaba40cde2f2gihgkig3fgih2kihfgh3gh2g3h4ca42ba2bd3f3g2ded2ba10b2a2d4ca4bcd5bfd2cehiea2bc3a40de3g2h2fhlkifgfghilm2ligh2gf2ig2h3lga43ca2bd3fg2h2jie2cba12cd4a5bd4ca3b2dfda5c3a39bdf3h3gfhlkjifegijkm2j2hi2h2gf4eflha43deca3bcg2egihedc2a4bca6c4bcba2c2d3c3ba2bcdba22ba24cef2gh3fghj3i2gjkljijg2hihg4f3ecda43d2ecbdcd2c2dkljged2ababdeca4cd3c4abd2edbc2b2cba23cd3ba23cefgh3fg2ijij2i2k2lj2kf2g2fg4fgfecba37cba4d2edcd3e2degjhe3db3ab2a5cd3c3babde2da3b4a20c4d3ba23cef2h2g4i3jk2j2il2jgfg2efg3f4ecba36c5a2cg2df2ed4cd2cbd2b4a8bc3b3a3bc3abc3b2a20d2c3dca18b2a4bcefg3h3jihjk3lj2lkhihie2fg2f3e2cba13b2a21c2bc2a2cghef2ec7bc3a12b5a7efdb2c2b2a20d3c3ba18b3a2b2de2fg2hihi3j3l2i2m2i4fed2e5dcba13b2a21bcbc2a2gihfgfebaba4b2a15b2a9dedc3b3a19bd3cb3a5ba12b7defghj2ihihj2lkmkgim2lhl2ife4d4cba37bcdca2gihef2ba37bcb2a2ba20cdca23b6degh2i4kj3kj2ihgjmkim2ife5gec2ba37cd2a3d3f2a66b2a25b4cdfgh3ij2ljklkhfgi2m2jhj3fe3fegfc2ba38bca3d2e2da16cba77b2cdfgh2gij2lj2k2ihijl3jkhj2gf2i2gd3ca40ba4de2a17ca78b2cdf2g3hi2jij4hi2l2kij2i2gf2hihgc2ba45bc2a91ba3ba2bdefe2fghi2j2i6jk3l2jgf4jigcba139b2a2bc2b2ef3e2g2h2ij2i2jihi2lmkif2ef2ekjh2ba144d4ef3e2g3hij2i2j2h2ikmilmcd3cdfh2ba144d2e3f2e4fih3i5fgikjil2ed4bg2ca145bded2e3f3gihghi3jifhij3g2feghgcd2a145b2de2cdcef3g2f2ghikmij3kj2hgfefgfd2a148cd2cbce2f4e2g2hjlj7ige3dedba130ba16bc3b2cde3f2ef2g3jlmklmighfed3c2ba130ba16b6cef2def2gf2hijlmkl2mkhf3dc2ba145ba2b6cef2e2f2g3i2klkh2lmkgfg2dcba148bc4bc2de3f3g3hijkjklhki3efc2a149bc8def2g2hgfgj2kjklfghi2edba149b3cd2c3d2fg3h3ghjk2jgigeghgedba149bc3e2c2d2ef3gh4ij2igh2geg3dcba146ba2bc2di2edfg2e3gh4i2kjik2ief3cb2a146b2c3bdjkjfhihge2g2h2ihjlkl4efedb3a146ehge2cdgjkghi2hf3h3igjkjl2ihe3db2a146chlmlhd2eijfh3ge2fh4ijk2ih3gedcb3a139c2bdfgel4hfedf2eghgfdefh3iklkj4hgfecb3a139cdcgif2i2fg2fdedeg3f2efghihik2l2kj2h2fdc2b2a139bc2hif2hged2e5h2gfdhih2j2ikjmlkifg2fdcb3a4ba136dg2e2fec2defe3ghfdeijihj2ij2lmjhededcb4a141dfedc4d2ef2ef2ge2gi3hkl5mjfededcb3a3b2a138c3bac4de4hifhij3km2lm4ifed2cb4a3c3ba137c2ba2bacde2f2k2hj2i2k2l3kml2g2fd2cb7cd2ca137b2a5d2e2g2ikil2ijkjkji2jlkihgdcbab3a2bc4a140b4d2ehjkjihl2ijik2jih2ji2gec3bab2a147c3de3hjkighghgi2klkji2jife2c4ab2a146bcd2f2e2f2h2gi2fjklm3ji2ge3c2d2ca149b2d2h2efg2ihij2ijlm3ki3ge3c2d2ba150b2di2dfg2fh2igiklk2h4g2e2dc4ba148bc2e2gfei2ghjigfe2hi2hghge2d2c2bc2b2a147cdghfg2fi2gi3hg2hjk2ih2ec5ba151cgji2g2jm2i2h5ghijihgh2feb4a151chl2k2j2m2k2hjih2f2gih2fh2fedc2a153dk3lj2k3ihihfe2fg3fefe3feca154dijkjl2kmkjhfg3e3f3edcef2dba153dhi2j2k2lmkh2g3f3gife2bef2dba151badei5k2lkhjkig3f3g2efef2a152cf2efg2hi2k2lkgkljhg2fghgfefghea151cdf4g3ihjkjhfjl2g2f4efefg2ca152de2fefgh4i2hgkmlhgf7e3ca151b2cdefg7fh3ihg2f8edba153bdefg3h4ijihg3f3ef4d3ca154c2eg2hih3i3hghihfe2f3e4cba71ba82de3gi2f2h3g3igd2e5de2cba71ba82df2eh3fdfg6ed2e4d4ca143dba10cg2efh2edef2ghg2fe4d3c2ba144f2a10bg2e2f2e3fgh2gf3e3d3cb2a143ehgcacda6cd2cbef3efghi2gf2ed4c2ba143cgjicbf2cba4de2a2e2f4ghijhgfed4cb2a143eg3c2f2cba4e2a3de2f2hfgi2gfe2d3c2b2a143cfdabadecba3bf2a4e3fhfgi2hfe2dc4ba150bca5bd2a3e3d2gfhi2f2e2c5b2a157e2a3ce2c2deg3fe2dbc3b3a157d2a4bcd2cde2g2e2db6a166cdcde2f2e2db4a168b3cdeded2cb4a172cd2c3ba2b2a172b3ab2a177b3ab2a177b2a2b2a5011"},cv=$('dif'),x=cv.getContext('2d'),im=x.createImageData(G.w,G.h),f=new Float32Array(G.w*G.h),z=new Float32Array(f.length);
+  let i=0;for(const m of G.s.matchAll(/([a-m])(\d*)/g)){const v=(m[1].charCodeAt(0)-97)/12;for(let c=+(m[2]||1);c--;)f[i++]=v}
+  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;for(i=0;i<z.length;i++)z[i]=Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(6.2832*rnd());
+  const P=[[21,19,26],[92,78,140],[110,104,190],[125,140,225],[112,168,235],[95,200,238],[77,238,228],[227,238,48],[230,196,16],[232,150,20],[235,110,20],[225,70,20],[255,236,224]];
+  const show=p=>{const s=p>=1?0:.03*Math.pow(300,1-p),a=1/Math.hypot(1,s),b=s*a*.36;for(let j=0;j<f.length;j++){const v=Math.max(0,Math.min(12,Math.round((f[j]*a+z[j]*b)*12))),c=P[v];im.data.set([c[0],c[1],c[2],255],j*4)}x.putImageData(im,0,0)};
+  const r=$('den');let auto=0;r.addEventListener('input',()=>{cancelAnimationFrame(auto);auto=0;show(r.value/100)});show(1);
+  if(!calm){let done=false;seen(cv,v=>{if(!v||done)return;done=true;const t0=performance.now()+500;const k=t=>{const p=Math.max(0,Math.min(1,(t-t0)/5200));r.value=p*100;show(p);auto=p<1?requestAnimationFrame(k):0};auto=requestAnimationFrame(k)},{threshold:.45})}
+}
+
+{ // Radar by hour, and the cold pool slider
+  const maps=[...document.querySelectorAll('#maps i')],show=r=>maps.forEach((m,c)=>m.style.backgroundPosition=`${c*50}% ${r*25}%`);
+  $('pick').addEventListener('change',e=>show(+e.target.value));show(+document.querySelector('#pick input:checked').value);
+  const cmp=$('cmp'),r=cmp.querySelector('input');r.addEventListener('input',()=>cmp.style.setProperty('--x',r.value+'%'));cmp.style.setProperty('--x',r.value+'%');
+}
+
+{ // Table 2: share of between-model variance explained by objective and by architecture family
+  const T=[['Fine detail','effective resolution',91,28],['Physical balance','consistency score',76,29],['Reliability in strong winds','tail calibration',73,36],['Rising and sinking air','divergence ratio',72,18],['Wind and temperature agreement','thermal-wind residual',69,29],['Energy at each scale','spectral activity',42,21],['Information about the real weather','neither number is statistically significant',0,46]];
+  $('why').innerHTML=T.map(([a,b,o,r])=>`<li><b>${a}<small>${b}</small></b><div class="bars"><span style="--v:${o}">${o}%</span><span style="--v:${r}">${r}%</span></div></li>`).join('');
+}
+
+{ // Theorem 1 as a picture. Truth a; best estimate m = P a + sqrt(P(1-P)) e; possible outcome m + sqrt(1-P) n. Both have cov(., a) = P.
+  const W=180,H=120,deg=72,L=[6,10,16,25,40,60,90,130],E=[1,1.1,.7,.4,.22,.12,.07,.04],tot=E.reduce((a,b)=>a+b),A=[],Q=[],N=[];let sd=20260;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const field=l=>{const f=new Float32Array(W*H),n=34,cx=new Float32Array(W),sx=new Float32Array(W);for(let q=0;q<n;q++){const k=l*(.8+.45*r())*Math.PI/180*deg/W,t=6.2832*r(),kx=k*Math.cos(t),ky=k*Math.sin(t),p=6.2832*r();for(let i=0;i<W;i++){cx[i]=Math.cos(kx*i+p);sx[i]=Math.sin(kx*i+p)}for(let j=0;j<H;j++){const c=Math.cos(ky*j),s=Math.sin(ky*j),o=j*W;for(let i=0;i<W;i++)f[o+i]+=cx[i]*c-sx[i]*s}}let v=0;for(const z of f)v+=z*z;v=1/Math.sqrt(v/f.length);for(let i=0;i<f.length;i++)f[i]*=v;return f};
+  for(const l of L){A.push(field(l));Q.push(field(l));N.push(field(l))}
+  const S=[[24,58,110],[86,140,190],[196,220,234],[250,248,246],[250,206,178],[226,102,72],[138,14,44]];
+  const paint=(id,g)=>{const c=$(id).getContext('2d'),m=c.createImageData(W,H),n=Math.sqrt(tot);for(let i=0;i<W*H;i++){let v=g[i]/n/2.5;v=Math.max(0,Math.min(.9999,.5+.5*v));v=(Math.floor(v*15)+.5)/15*6;const k=v|0,f=v-k,a=S[k],b=S[k+1];m.data[i*4]=a[0]+(b[0]-a[0])*f;m.data[i*4+1]=a[1]+(b[1]-a[1])*f;m.data[i*4+2]=a[2]+(b[2]-a[2])*f;m.data[i*4+3]=255}c.putImageData(m,0,0)};
+  const mt=(id,a,b)=>$(id).innerHTML=[['Activity',a,'var(--red)'],['Information',b,'var(--ink)']].map(([n,v,k])=>`<div style="--v:${v};--k:${k}"><span>${n}</span><u></u><span>${v}%</span></div>`).join('');
+  const truth=new Float32Array(W*H);L.forEach((l,b)=>{const s=Math.sqrt(E[b]);for(let i=0;i<W*H;i++)truth[i]+=s*A[b][i]});paint('f0',truth);
+  const draw=()=>{const d=+$('day').value,m=new Float32Array(W*H),f=new Float32Array(W*H);let inf=0;L.forEach((l,b)=>{const p=Math.exp(-.00332*Math.pow(l,1.5)*Math.pow(d/5,3)),s=Math.sqrt(E[b]),u=s*p,v=s*Math.sqrt(p*(1-p)),z=s*Math.sqrt(1-p),a=A[b],q=Q[b],n=N[b];inf+=E[b]*p;for(let i=0;i<W*H;i++){const t=u*a[i]+v*q[i];m[i]+=t;f[i]+=t+z*n[i]}});paint('f1',m);paint('f2',f);const I=Math.round(inf/tot*100);mt('m1',I,I);mt('m2',100,I);$('dayout').textContent='Day '+Math.round(d)};
+  $('day').addEventListener('input',draw);draw();
+}
+
+{ // Bio
+  const b=$('copybio');b.addEventListener('click',async()=>{const el=$('bio');
+    try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copied'}catch{const g=document.createRange();g.selectNodeContents(el);const q=getSelection();q.removeAllRanges();q.addRange(g);b.textContent='Selected, now copy'}
+    setTimeout(()=>b.textContent='Copy this bio',2500)});
+}
+</script>
+</body>
+</html>
