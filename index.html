@@ -513,5 +513,21 @@ void main(){vec2 c=gl_FragCoord.xy/cell;float e=exp2(L);if(L<.5)e=.75;
     setTimeout(()=>b.textContent='Copy this bio',2500)});
 }
 </script>
+<script data-goatcounter="https://gargwx.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+{ // Visit counts, no cookies. Each part is counted once per visit, and only when a person uses it.
+  const done=new Set(),hit=(path,title)=>{const g=window.goatcounter;if(done.has(path)||!g||!g.count)return;done.add(path);g.count({path,title,event:true})};
+  const on=(sel,type,path,title)=>document.querySelectorAll(sel).forEach(el=>el.addEventListener(type,e=>{if(e.isTrusted)hit(path,title)}));
+  on('#go','click','start-a-storm','Started a storm');
+  document.querySelector('.hero').addEventListener('click',e=>{if(e.isTrusted&&!e.target.closest('a,label,input,button,.seg'))hit('start-a-storm','Started a storm')});
+  on('#res','change','view-resolution','Changed the 3 / 12.5 / 25 km view');
+  on('#scene','click','new-ocean-scene','New ocean scene');
+  on('#tau','input','cloud-thickness','Made the cloud thicker or thinner');
+  on('#den','input','noise-to-storm','Noise to storm slider');
+  on('#pick','change','stormcast-lead-time','StormCast next to radar');
+  on('#cmp input','input','cold-pool-compare','HRRR and StormCast comparison');
+  on('#day','input','blurry-forecasts','Why some AI forecasts look blurry');
+}
+</script>
 </body>
 </html>
